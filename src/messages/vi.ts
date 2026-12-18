@@ -111,7 +111,7 @@ const vi = {
     deleteQuotation: "Xóa báo giá", itemPrices: "Đơn giá theo từng mặt hàng", noItems: "Hãy nhập danh sách hàng trước khi thêm báo giá.",
     empty: "Chưa có báo giá.", newSupplier: "NCC mới", exception: "Ngoại lệ thiếu báo giá", exceptionHint: "Chỉ dùng khi chính sách công ty cho phép. Ngoại lệ được hiển thị rõ cho người duyệt.",
     exceptionReason: "Lý do ngoại lệ (tối thiểu 10 ký tự)", exceptionDisabled: "Chính sách công ty hiện không cho phép ngoại lệ thiếu báo giá.",
-    addColumn: "Thêm cột NCC", chooseRecommended: "— Chọn nhà cung cấp đề xuất —", selectHint: "Chọn nhà cung cấp đề xuất và nhập lý do (từ 3 ký tự) để xác nhận.",
+    removeColumn: "Xóa cột nhà cung cấp {n}", duplicate: "Tên nhà cung cấp bị trùng với cột khác, cột này chưa được lưu.", addColumn: "Thêm cột NCC", chooseRecommended: "— Chọn nhà cung cấp đề xuất —", selectHint: "Chọn nhà cung cấp đề xuất và nhập lý do (từ 3 ký tự) để xác nhận.",
     attachmentHint: "Đính kèm file báo giá ở mục Tài liệu (loại: Báo giá nhà cung cấp).", backendCalc: "Tổng tiền do máy chủ tính.",
   },
   supplier: {
