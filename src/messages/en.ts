@@ -3,7 +3,7 @@ import type { Messages } from "./vi";
 const en: Messages = {
   app: { name: "FPI Approval System", shortName: "FPI Approval", tagline: "Purchase & payment approvals for FPI – Đại Phát" },
   common: {
-    save: "Save", saving: "Saving…", saved: "Saved", cancel: "Cancel", confirm: "Confirm", close: "Close", edit: "Edit", delete: "Delete",
+    save: "Save", saving: "Saving…", reload: "Reload page", saved: "Saved", cancel: "Cancel", confirm: "Confirm", close: "Close", edit: "Edit", delete: "Delete",
     add: "Add", remove: "Remove", search: "Search", filter: "Filter", reset: "Reset", all: "All", none: "None", yes: "Yes", no: "No",
     back: "Back", next: "Next", previous: "Previous", page: "Page {page} of {total}", loading: "Loading…", actions: "Actions",
     view: "View", download: "Download", print: "Print", export: "Export CSV", total: "Total", notes: "Notes", name: "Name",
@@ -14,11 +14,19 @@ const en: Messages = {
     copy: "Duplicate", vnd: "VND", unknown: "Unknown", enabled: "Enabled", disabled: "Disabled", active: "Active", inactive: "Inactive",
     saveFilter: "Save filter", savedFilters: "Saved filters", filterName: "Filter name", from: "From", to: "To",
   },
+  process: {
+    title: "Approval process map", intro: "The approval routes in force, read live from the system configuration.",
+    title_purchase: "Purchase approval (ĐNMH)", title_payment: "Payment approval (ĐNTT)", route: "Route",
+    hiddenInPrint: "Hidden in print", ccTrang: "Email copied to FPI CC recipients",
+    legendReview: "Review", legendApproval: "Approval", legendCheck: "FPI (FC) check", legendExecute: "Execution (payment / purchase order)",
+    finalNotice: "After the last step (S: CFO, B: Đại Phát Director, A: FPI (FC) check) the requester and everyone who approved earlier get an email.",
+  },
   nav: {
-    workspace: "Workspace", purchasing: "Purchasing", finance: "Finance", documents: "Documents", administration: "Administration",
+    workspace: "Workspace", purchasing: "Purchase requests", finance: "Payment requests", documents: "Process & documents", administration: "Administration",
+    newPurchase: "New purchase request", newPayment: "New payment request", process: "Approval process map", manageRequests: "Manage / delete requests",
     dashboard: "Dashboard", inbox: "Approval Inbox", myRequests: "My Requests", allRequests: "All Requests", notifications: "Notifications",
-    purchaseRequests: "Purchase Requests", quotations: "Supplier Quotations", suppliers: "Supplier Management", poReferences: "PO References",
-    paymentRequests: "Payment Requests", paymentRecords: "Payment Records", postReview: "Post-Review & Exceptions",
+    purchaseRequests: "All purchase requests", quotations: "Supplier Quotations", suppliers: "Supplier Management", poReferences: "PO References",
+    paymentRequests: "All payment requests", paymentRecords: "Payment Records", postReview: "Post-Review & Exceptions",
     documentCenter: "Document Center", approvedDocuments: "Approved Documents",
     organization: "Organization", users: "Users & Roles", workflows: "Workflow Settings", rules: "Approval Rules",
     audit: "Audit Logs", settings: "System Settings",
@@ -75,6 +83,7 @@ const en: Messages = {
     sortAmountDesc: "Amount (high to low)", sortAmountAsc: "Amount (low to high)", overdueOnly: "Overdue only",
   },
   form: {
+    deleteRequest: "Delete draft", deleteConfirmTitle: "Delete {no}?", deleteConfirm: "The request and everything attached to it (lines, quotations, documents, approval history) will be permanently deleted. The audit log still records the deletion.", deleteReason: "Reason (required for submitted requests)", deleted: "Deleted {no}",
     createTitle_purchase: "New purchase request", createTitle_payment: "New payment request", createIntro: "A draft is created first; then fill in the details. The request number is assigned automatically.",
     createDraft: "Create draft", titlePlaceholder: "Short summary for search, e.g. Steel plates SS400 for the welding line", general: "1. Request details", approvalSection_purchase: "4. Signature, approval and post-review", approvalSection_payment: "3. Approval and post-review", routeHint: "The approval workflow (S/A/B) is set by the system from the classification and amount on submission. Approvers sign off online.", paymentMethodSection: "Payment method", totalFigures: "Total amount in figures", supportingDocsHint: "Supporting documents: attach them under Documents below.", requestNo: "Request No.", requestDate: "Request date", title: "Title",
     classification: "Classification of goods and services", classificationHint: "Steel, carton and subcontracted sewing always follow Route S.",
@@ -182,6 +191,7 @@ const en: Messages = {
     event_comment_added: "New comment on {no}", event_user_registered: "{name} ({email}) signed up and is awaiting access", event_post_review_exception: "{no} has a post-review exception", event_post_review_completed: "{no} has passed FPI post-review",
   },
   admin: {
+    requestsTitle: "Manage requests", requestsNote: "Only Super Admins see this page. Deleting a request is permanent; the audit log keeps a record.", requestsEmpty: "No requests yet.", requestNo: "No.", requestTitle: "Title", requestStatus: "Status", requestBy: "Requester",
     orgTitle: "Organization", companies: "Companies", departments: "Departments", positions: "Positions", code: "Code", nameVi: "Name (VI)", nameEn: "Name (EN)",
     taxCode: "Tax code", address: "Address", phone: "Phone", parent: "Parent company", subsidiary: "Subsidiary / Factory", addDepartment: "Add department",
     addPosition: "Add position", usersTitle: "Users & Roles", pendingUsers: "{count} new accounts awaiting access", pendingUsersHint: "Open a user, then add a membership and grant a role.", inviteUser: "Add user", initialPassword: "Initial password", initialPasswordHint: "Enter a password (min. 10 characters) to create a ready-to-use account with no email verification. Leave empty to send an invitation email.", fullName: "Full name", employeeCode: "Employee code",
@@ -204,6 +214,7 @@ const en: Messages = {
     stageNameVi: "Stage name (VI)", stageNameEn: "Stage name (EN)",
   },
   errors: {
+    ONLY_DRAFTS_CAN_BE_DELETED: "Only drafts that were never submitted can be deleted.",
     NOT_AUTHENTICATED: "Your session has expired. Please sign in again.", ACCOUNT_DISABLED: "This account is disabled.",
     NOT_AUTHORIZED: "You are not allowed to perform this action.", NOT_FOUND: "Not found or you do not have access.",
     NOT_A_MEMBER: "You are not a member of this company/department.", INVALID_DEPARTMENT: "Invalid department.", REQUEST_NOT_EDITABLE: "The request cannot be edited in its current state.",
@@ -226,6 +237,7 @@ const en: Messages = {
     INVALID_CATEGORY: "Invalid document category.", INVALID_CHECKSUM: "Invalid checksum.", INVALID_REQUEST_TYPE: "Invalid request type.",
     IMMUTABLE_RECORD: "This record cannot be changed.", AMOUNT_REQUIRED: "The amount must be greater than 0.", INVALID_LOCALE: "Invalid language.",
     UNEXPECTED: "Something went wrong. Please try again.",
+    STALE_PAGE: "The system was just updated. Please reload the page (F5) and re-enter any unsaved changes.",
   },
   validation: {
     TITLE_REQUIRED: "Enter a title (min. 3 characters).", ITEMS_REQUIRED: "Add at least one row.", DELIVERY_DATE_REQUIRED: "Enter the required delivery date.",

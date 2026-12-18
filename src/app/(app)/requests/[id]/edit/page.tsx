@@ -17,6 +17,7 @@ import { PaymentEditor } from "@/components/edit/payment-editor";
 import { QuotationsEditor } from "@/components/edit/quotations-editor";
 import { EditSubmit } from "@/components/edit/edit-submit";
 import { formatDate } from "@/lib/domain/format";
+import { DeleteRequestButton } from "@/components/delete-request-button";
 
 export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -67,6 +68,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
           </div>
           <p className="text-sm text-muted-foreground">{pick(one(r.company), locale)} · {td("revisionN", { n: r.current_revision })}</p>
         </div>
+        {r.status === "draft" && isRequester ? <DeleteRequestButton requestId={id} requestNo={r.request_no} redirectTo="/requests?scope=mine" /> : null}
       </div>
       {r.status === "returned" && isRequester ? <Alert tone="warning" className="mb-3">{td("returnedNotice")}</Alert> : null}
       {!isRequester ? <Alert tone="info" className="mb-3">{td("assigneeEditNotice")}</Alert> : null}

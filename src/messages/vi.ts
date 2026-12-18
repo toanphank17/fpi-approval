@@ -1,7 +1,7 @@
 const vi = {
   app: { name: "FPI Approval System", shortName: "FPI Approval", tagline: "Phê duyệt mua hàng & thanh toán FPI – Đại Phát" },
   common: {
-    save: "Lưu", saving: "Đang lưu…", saved: "Đã lưu", cancel: "Hủy", confirm: "Xác nhận", close: "Đóng", edit: "Sửa", delete: "Xóa",
+    save: "Lưu", saving: "Đang lưu…", reload: "Tải lại trang", saved: "Đã lưu", cancel: "Hủy", confirm: "Xác nhận", close: "Đóng", edit: "Sửa", delete: "Xóa",
     add: "Thêm", remove: "Bỏ", search: "Tìm kiếm", filter: "Lọc", reset: "Đặt lại", all: "Tất cả", none: "Không có", yes: "Có", no: "Không",
     back: "Quay lại", next: "Tiếp", previous: "Trước", page: "Trang {page}/{total}", loading: "Đang tải…", actions: "Thao tác",
     view: "Xem", download: "Tải xuống", print: "In", export: "Xuất CSV", total: "Tổng cộng", notes: "Ghi chú", name: "Tên",
@@ -12,11 +12,19 @@ const vi = {
     copy: "Nhân bản", vnd: "VNĐ", unknown: "Không rõ", enabled: "Bật", disabled: "Tắt", active: "Đang hoạt động", inactive: "Ngưng",
     saveFilter: "Lưu bộ lọc", savedFilters: "Bộ lọc đã lưu", filterName: "Tên bộ lọc", from: "Từ ngày", to: "Đến ngày",
   },
+  process: {
+    title: "Sơ đồ quy trình duyệt", intro: "Các tuyến duyệt đang áp dụng, đọc trực tiếp từ cấu hình hệ thống.",
+    title_purchase: "Luồng duyệt mua hàng (ĐNMH)", title_payment: "Luồng duyệt thanh toán (ĐNTT)", route: "Tuyến",
+    hiddenInPrint: "Ẩn khi in", ccTrang: "Email CC người nhận CC FPI",
+    legendReview: "Kiểm tra", legendApproval: "Phê duyệt", legendCheck: "FPI (FC) kiểm tra", legendExecute: "Thực hiện (thanh toán / đặt hàng)",
+    finalNotice: "Sau bước cuối (S: CFO, B: Giám đốc Đại Phát, A: FPI (FC) kiểm tra), người đề nghị và tất cả người đã duyệt trước đó nhận email thông báo.",
+  },
   nav: {
-    workspace: "Làm việc", purchasing: "Mua hàng", finance: "Tài chính", documents: "Tài liệu", administration: "Quản trị",
+    workspace: "Làm việc", purchasing: "Đề nghị mua sắm", finance: "Đề nghị thanh toán", documents: "Quy trình & tài liệu", administration: "Quản trị",
+    newPurchase: "Tạo đề nghị mua sắm", newPayment: "Tạo đề nghị thanh toán", process: "Sơ đồ quy trình duyệt", manageRequests: "Quản lý / xóa đề nghị",
     dashboard: "Tổng quan", inbox: "Hộp duyệt", myRequests: "Yêu cầu của tôi", allRequests: "Tất cả yêu cầu", notifications: "Thông báo",
-    purchaseRequests: "Đề nghị mua hàng", quotations: "Báo giá NCC", suppliers: "Nhà cung cấp", poReferences: "Tham chiếu PO",
-    paymentRequests: "Đề nghị thanh toán", paymentRecords: "Ghi nhận thanh toán", postReview: "Hậu kiểm & ngoại lệ",
+    purchaseRequests: "Danh sách đề nghị mua sắm", quotations: "Báo giá NCC", suppliers: "Danh mục nhà cung cấp", poReferences: "Tham chiếu PO",
+    paymentRequests: "Danh sách đề nghị thanh toán", paymentRecords: "Ghi nhận thanh toán", postReview: "Hậu kiểm & ngoại lệ",
     documentCenter: "Kho tài liệu", approvedDocuments: "Tài liệu đã duyệt",
     organization: "Tổ chức", users: "Người dùng & vai trò", workflows: "Cấu hình quy trình", rules: "Quy tắc phê duyệt",
     audit: "Nhật ký hệ thống", settings: "Cài đặt hệ thống",
@@ -73,6 +81,7 @@ const vi = {
     sortAmountDesc: "Số tiền giảm dần", sortAmountAsc: "Số tiền tăng dần", overdueOnly: "Chỉ quá hạn",
   },
   form: {
+    deleteRequest: "Xóa bản nháp", deleteConfirmTitle: "Xóa {no}?", deleteConfirm: "Đề nghị và toàn bộ dữ liệu đi kèm (dòng hàng, báo giá, tài liệu, lịch sử duyệt) sẽ bị xóa vĩnh viễn. Nhật ký hệ thống vẫn ghi lại việc xóa.", deleteReason: "Lý do xóa (bắt buộc với đề nghị đã gửi duyệt)", deleted: "Đã xóa {no}",
     createTitle_purchase: "Tạo đề nghị mua hàng", createTitle_payment: "Tạo đề nghị thanh toán", createIntro: "Tạo bản nháp trước, sau đó nhập chi tiết. Số yêu cầu được hệ thống cấp tự động.",
     createDraft: "Tạo bản nháp", titlePlaceholder: "Tóm tắt ngắn để tìm kiếm, ví dụ: Mua thép tấm SS400 cho line hàn", general: "1. Thông tin đề nghị", approvalSection_purchase: "4. Ký xác nhận, phê duyệt và hậu kiểm", approvalSection_payment: "3. Phê duyệt và hậu kiểm", routeHint: "Luồng phê duyệt (S/A/B) do hệ thống tính theo phân loại và số tiền khi gửi duyệt. Người duyệt ký trực tuyến.", paymentMethodSection: "Hình thức thanh toán", totalFigures: "Tổng tiền bằng số", supportingDocsHint: "Chứng từ kèm theo: đính kèm ở mục Tài liệu bên dưới.", requestNo: "Số đề nghị", requestDate: "Ngày đề nghị", title: "Tiêu đề",
     classification: "Phân loại hàng hóa dịch vụ", classificationHint: "Thép, thùng carton và may gia công luôn theo Tuyến S.",
@@ -180,6 +189,7 @@ const vi = {
     event_comment_added: "Bình luận mới trong {no}", event_user_registered: "{name} ({email}) vừa đăng ký, chờ cấp quyền", event_post_review_exception: "{no} có ngoại lệ hậu kiểm", event_post_review_completed: "{no} đã được FPI hậu kiểm xong",
   },
   admin: {
+    requestsTitle: "Quản lý đề nghị", requestsNote: "Chỉ Super Admin thấy trang này. Xóa đề nghị là vĩnh viễn và không thể hoàn tác; nhật ký hệ thống vẫn lưu lại.", requestsEmpty: "Chưa có đề nghị nào.", requestNo: "Số", requestTitle: "Tiêu đề", requestStatus: "Trạng thái", requestBy: "Người đề nghị",
     orgTitle: "Tổ chức", companies: "Công ty", departments: "Phòng ban", positions: "Chức danh", code: "Mã", nameVi: "Tên (VI)", nameEn: "Tên (EN)",
     taxCode: "Mã số thuế", address: "Địa chỉ", phone: "Điện thoại", parent: "Công ty mẹ", subsidiary: "Công ty con / Nhà máy", addDepartment: "Thêm phòng ban",
     addPosition: "Thêm chức danh", usersTitle: "Người dùng & vai trò", pendingUsers: "{count} tài khoản mới chờ cấp quyền", pendingUsersHint: "Bấm vào tên để mở người dùng, sau đó thêm công ty (Thêm thành viên) và Cấp vai trò.", inviteUser: "Thêm người dùng", initialPassword: "Mật khẩu ban đầu", initialPasswordHint: "Nhập mật khẩu (tối thiểu 10 ký tự) để tạo tài khoản dùng ngay, không cần xác minh email. Để trống thì hệ thống gửi email mời.", fullName: "Họ tên", employeeCode: "Mã nhân viên",
@@ -202,6 +212,7 @@ const vi = {
     stageNameVi: "Tên bước (VI)", stageNameEn: "Tên bước (EN)",
   },
   errors: {
+    ONLY_DRAFTS_CAN_BE_DELETED: "Chỉ xóa được bản nháp chưa gửi duyệt.",
     NOT_AUTHENTICATED: "Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.", ACCOUNT_DISABLED: "Tài khoản đã bị vô hiệu hóa.",
     NOT_AUTHORIZED: "Bạn không có quyền thực hiện thao tác này.", NOT_FOUND: "Không tìm thấy hoặc bạn không có quyền truy cập.",
     NOT_A_MEMBER: "Bạn không thuộc công ty/phòng ban này.", INVALID_DEPARTMENT: "Phòng ban không hợp lệ.", REQUEST_NOT_EDITABLE: "Yêu cầu không thể chỉnh sửa ở trạng thái hiện tại.",
@@ -224,6 +235,7 @@ const vi = {
     INVALID_CATEGORY: "Loại tài liệu không hợp lệ.", INVALID_CHECKSUM: "Mã kiểm tra không hợp lệ.", INVALID_REQUEST_TYPE: "Loại yêu cầu không hợp lệ.",
     IMMUTABLE_RECORD: "Bản ghi không thể thay đổi.", AMOUNT_REQUIRED: "Số tiền phải lớn hơn 0.", INVALID_LOCALE: "Ngôn ngữ không hợp lệ.",
     UNEXPECTED: "Đã có lỗi xảy ra. Vui lòng thử lại.",
+    STALE_PAGE: "Hệ thống vừa được cập nhật. Vui lòng tải lại trang (F5) rồi nhập lại phần chưa lưu.",
   },
   validation: {
     TITLE_REQUIRED: "Nhập tiêu đề (tối thiểu 3 ký tự).", ITEMS_REQUIRED: "Thêm ít nhất một dòng.", DELIVERY_DATE_REQUIRED: "Nhập ngày cần hàng.",

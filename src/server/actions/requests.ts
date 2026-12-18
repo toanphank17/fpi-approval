@@ -227,3 +227,13 @@ export async function previewRouteAction(type: "purchase" | "payment", classific
   if (!classification.match(/^[a-z_]{2,30}$/) || !/^\d{1,15}$/.test(amount)) return bad();
   return rpc<string | null>("preview_route", { p_type: type, p_classification: classification, p_amount: amount });
 }
+
+/** Requester: delete an own draft. Super Admin: delete any request (a reason is required unless it is a draft). */
+export async function deleteRequestAction(requestId: string, reason: string): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(requestId).success) return bad();
+  const r = await rpc<{ request_no: string }>("delete_request", { p_request: requestId, p_reason: reason.trim().slice(0, 500) || null });
+  if (!r.ok) return r;
+  revalidatePath("/requests");
+  revalidatePath("/admin/requests");
+  return { ok: true, data: r.data.request_no };
+}

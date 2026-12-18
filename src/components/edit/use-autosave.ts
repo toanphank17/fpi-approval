@@ -36,6 +36,14 @@ export function useAutosave<T>(value: T, initialLock: number, save: (lock: numbe
       if (r.ok) { lockRef.current = r.data; setLock(r.data); setSavedJson(JSON.stringify(snapshot)); setSavedAt(new Date()); setError(null); return true; }
       setError(r);
       return false;
+    }, (err: unknown) => {
+      // A thrown server action usually means the page is from an older deployment ("Failed to find Server Action"):
+      // stop spinning and ask the user to reload instead of silently losing edits.
+      inFlight.current = null;
+      setSaving(false);
+      const stale = /server action|deployment|fetch/i.test(err instanceof Error ? err.message : String(err));
+      setError({ ok: false, error: { code: stale ? "STALE_PAGE" : "UNEXPECTED", detail: "network" } });
+      return false;
     });
     inFlight.current = p;
     return p;
