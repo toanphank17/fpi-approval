@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { LOCALE_COOKIE } from "@/i18n/request";
+import { env } from "@/lib/env";
 
 const loginSchema = z.object({ email: z.string().email().max(254), password: z.string().min(1).max(200), next: z.string().optional() });
 
@@ -23,7 +24,7 @@ export async function signIn(_prev: { error?: string } | undefined, formData: Fo
   const { data, error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
   if (error || !data.user) {
     attempts.set(k, { n: (a && now - a.at < 15 * 60_000 ? a.n : 0) + 1, at: a?.at && now - a.at < 15 * 60_000 ? a.at : now });
-    return { error: error?.status === 429 ? "rateLimited" : "invalid" };
+    return { error: error?.status === 429 ? "rateLimited" : error?.code === "email_not_confirmed" ? "notConfirmed" : "invalid" };
   }
   attempts.delete(k);
   const { data: profile } = await supabase.from("profiles").select("is_active").eq("id", data.user.id).maybeSingle();
@@ -59,4 +60,69 @@ export async function setPassword(_prev: { error?: string; ok?: boolean } | unde
   const { error } = await supabase.auth.updateUser({ password: pw });
   if (error) return { error: "failed" };
   redirect("/dashboard");
+}
+
+const signUpSchema = z.object({
+  full_name: z.string().trim().min(2).max(120),
+  email: z.string().trim().toLowerCase().email().max(254),
+  password: z.string().min(10).max(200),
+  password_confirm: z.string(),
+});
+
+/** Self-registration. The account gets no role: a user administrator must grant access after the e-mail is verified. */
+export async function signUp(_prev: { error?: string; ok?: boolean } | undefined, formData: FormData): Promise<{ error?: string; ok?: boolean }> {
+  const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    const f = parsed.error.issues[0]?.path[0];
+    return { error: f === "password" ? "passwordRule" : f === "full_name" ? "nameRequired" : "invalidEmail" };
+  }
+  if (parsed.data.password !== parsed.data.password_confirm) return { error: "passwordMismatch" };
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const k = `signup:${ip}`;
+  const now = Date.now();
+  const a = attempts.get(k);
+  if (a && now - a.at < 60 * 60_000 && a.n >= 5) return { error: "rateLimited" };
+  attempts.set(k, { n: (a && now - a.at < 60 * 60_000 ? a.n : 0) + 1, at: a && now - a.at < 60 * 60_000 ? a.at : now });
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: { data: { full_name: parsed.data.full_name }, emailRedirectTo: `${env().APP_BASE_URL}/auth/callback?next=/dashboard` },
+  });
+  if (error) console.error("signUp failed", error.status, error.code, error.message);
+  if (error) return { error: error.status === 429 ? "rateLimited" : error.code === "weak_password" ? "passwordRule" : "signupFailed" };
+  // Same answer whether or not the address already had an account (no account enumeration).
+  return { ok: true };
+}
+
+/** Sends a password-reset link. Always answers the same way so it never reveals whether an account exists. */
+export async function requestPasswordReset(_prev: { error?: string; ok?: boolean } | undefined, formData: FormData): Promise<{ error?: string; ok?: boolean }> {
+  const email = z.string().trim().toLowerCase().email().max(254).safeParse(formData.get("email"));
+  if (!email.success) return { error: "invalidEmail" };
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const k = `reset:${ip}`;
+  const now = Date.now();
+  const a = attempts.get(k);
+  if (a && now - a.at < 60 * 60_000 && a.n >= 5) return { error: "rateLimited" };
+  attempts.set(k, { n: (a && now - a.at < 60 * 60_000 ? a.n : 0) + 1, at: a && now - a.at < 60 * 60_000 ? a.at : now });
+  const supabase = await createClient();
+  await supabase.auth.resetPasswordForEmail(email.data, { redirectTo: `${env().APP_BASE_URL}/auth/callback?next=/auth/set-password` });
+  return { ok: true };
+}
+
+/** Change password while signed in: the current password is checked first. */
+export async function changePassword(_prev: { error?: string; ok?: boolean } | undefined, formData: FormData): Promise<{ error?: string; ok?: boolean }> {
+  const current = String(formData.get("current_password") ?? "");
+  const pw = String(formData.get("password") ?? "");
+  if (pw.length < 10 || pw.length > 200) return { error: "passwordRule" };
+  if (pw !== String(formData.get("password_confirm") ?? "")) return { error: "passwordMismatch" };
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user?.email) redirect("/login");
+  const check = await supabase.auth.signInWithPassword({ email: data.user.email, password: current });
+  if (check.error) return { error: "currentInvalid" };
+  const { error } = await supabase.auth.updateUser({ password: pw });
+  if (error) return { error: "failed" };
+  return { ok: true };
 }

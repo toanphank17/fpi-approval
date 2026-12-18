@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/verify", "/api/cron"];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/verify", "/api/cron"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -31,7 +31,7 @@ export async function proxy(request: NextRequest) {
     url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
-  if (data.user && path === "/login") {
+  if (data.user && (path === "/login" || path === "/signup" || path === "/forgot-password")) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";

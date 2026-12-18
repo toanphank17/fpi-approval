@@ -32,6 +32,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     ids.length ? supabase.from("company_memberships").select("id, user_id, company_id, department_id, position_id, is_primary, is_active").in("user_id", ids) : Promise.resolve({ data: [] }),
     supabase.from("positions").select("id, company_id, code, name_vi, name_en"),
   ]);
+  const { data: pendingRaw } = await supabase.rpc("pending_users");
+  const pendingUsers = (pendingRaw ?? []) as { id: string; email: string; full_name: string; created_at: string }[];
   const canAdminRoles = hasPerm(session, "admin.roles_admin");
   const roleOptions = ref.roles.filter((r) => canAdminRoles || !r.is_administrative).map((r) => ({ value: r.code, label: pick(r, locale) }));
   const companyOptions = ref.companies.map((c) => ({ value: c.id, label: c.code }));
@@ -50,6 +52,21 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             { name: "department", label: tc("department"), type: "select", options: deptOptions }, { name: "role", label: t("grantRole"), type: "select", options: [{ value: "", label: "—" }, ...roleOptions] }]} />
       } />
       <Alert tone="info" className="mb-3">{t("adminNoApproval")}</Alert>
+      {pendingUsers.length ? (
+        <Card className="mb-3 border-amber-300 p-4">
+          <h2 className="text-sm font-semibold">{t("pendingUsers", { count: pendingUsers.length })}</h2>
+          <p className="mb-2 text-xs text-muted-foreground">{t("pendingUsersHint")}</p>
+          <ul className="flex flex-wrap gap-2">
+            {pendingUsers.map((u) => (
+              <li key={u.id}>
+                <a href={`/admin/users?q=${encodeURIComponent(u.email)}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-sm hover:bg-muted">
+                  <span className="font-medium">{u.full_name}</span><span className="text-xs text-muted-foreground">{u.email}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       <Card>
         <form className="flex gap-2 border-b border-border p-3" action="/admin/users">
           <Input name="q" defaultValue={sp.q} placeholder={tc("search")} aria-label={tc("search")} className="w-72" />

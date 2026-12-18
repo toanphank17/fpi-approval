@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, LogOut, User } from "lucide-react";
+import { Bell, KeyRound, LogOut, User } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { signOut } from "@/server/actions/auth";
 import { LanguageSwitcher } from "./language-switcher";
@@ -40,6 +40,9 @@ export async function Header({ session, unread }: { session: SessionInfo; unread
           <DropdownContent>
             <DropdownLabel>{session.email}</DropdownLabel>
             <DropdownSeparator />
+            <DropdownItem asChild>
+              <Link href="/account"><KeyRound className="size-4" />{t("profile")}</Link>
+            </DropdownItem>
             <form action={signOut}>
               <DropdownItem asChild>
                 <button type="submit" className="w-full"><LogOut className="size-4" />{t("signOut")}</button>

@@ -25,6 +25,7 @@ update public.companies set tax_code = '0000000002', address = 'Demo address, Kh
 -- ---------------------------------------------------------------------------
 -- Demo users (auth + profile + memberships + roles)
 -- ---------------------------------------------------------------------------
+select set_config('app.seeding', 'on', false);
 create temporary table demo_users(email text, full_name text, company text, dept text, pos text, roles text[], role_company text);
 insert into demo_users values
   ('superadmin@fpi-demo.test',  'Demo Quản trị Cấp cao',     'FPI',      'IT',   'ADMIN',  array['super_admin'], 'FPI'),
@@ -54,8 +55,9 @@ begin
             jsonb_build_object('full_name', u.full_name), now(), now(), '', '', '', '');
     insert into auth.identities(id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
     values (gen_random_uuid(), v_id, v_id::text, jsonb_build_object('sub', v_id::text, 'email', u.email, 'email_verified', true), 'email', now(), now(), now());
-    insert into public.profiles(id, email, full_name, is_demo) values (v_id, u.email, u.full_name, true);
-    insert into public.user_preferences(user_id, locale) values (v_id, 'vi');
+    insert into public.profiles(id, email, full_name, is_demo) values (v_id, u.email, u.full_name, true)
+      on conflict (id) do update set full_name = excluded.full_name, is_demo = true;
+    insert into public.user_preferences(user_id, locale) values (v_id, 'vi') on conflict (user_id) do update set locale = 'vi';
     select id into v_company from public.companies where code = u.company;
     select id into v_dept from public.departments where company_id = v_company and code = u.dept;
     select id into v_pos from public.positions where company_id = v_company and code = u.pos;

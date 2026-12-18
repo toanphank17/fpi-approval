@@ -17,7 +17,8 @@ export function NotificationList({ rows }: { rows: Row[] }) {
   const [, start] = useTransition();
   const text = (r: Row) => {
     const key = `event_${r.event_type}` as "event_request_submitted";
-    const args = { no: r.params.request_no ?? "", stage: (locale === "vi" ? r.params.stage_vi : r.params.stage_en) ?? "" };
+    const args = { no: r.params.request_no ?? "", stage: (locale === "vi" ? r.params.stage_vi : r.params.stage_en) ?? "",
+      name: r.params.full_name ?? "", email: r.params.email ?? "" };
     return t.has(key) ? t(key, args) : `${r.event_type} ${args.no}`;
   };
   return (
@@ -27,7 +28,10 @@ export function NotificationList({ rows }: { rows: Row[] }) {
           <button type="button" className={cn("flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-subtle", !r.read_at && "bg-selected/40")}
             onClick={() => start(async () => {
               if (!r.read_at) await markNotificationsReadAction([r.id]);
-              if (r.request_id) router.push(`/requests/${r.request_id}`); else router.refresh();
+              const path = r.params.path;
+              if (r.request_id) router.push(`/requests/${r.request_id}`);
+              else if (path && path.startsWith("/admin/")) router.push(path);
+              else router.refresh();
             })}>
             <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", r.read_at ? "bg-transparent" : "bg-accent")} aria-label={r.read_at ? undefined : t("unread")} />
             <span className="min-w-0 flex-1">
