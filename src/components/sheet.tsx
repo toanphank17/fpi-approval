@@ -64,7 +64,7 @@ export function routeColumns(type: "purchase" | "payment", route: string | null)
     ? [{ vi: "Người đề xuất", en: "Requester" }, { vi: "Giám đốc nhà máy", en: "Factory Manager" }]
     : [{ vi: "Người đề nghị", en: "Requester" }, { vi: "Kế toán nhà máy", en: "Factory Accountant" }, { vi: "Giám đốc nhà máy", en: "Factory Director" }];
   const fc = { vi: "FPI (FC) kiểm tra", en: "FPI (FC) check" };
-  if (route === "S") return [...base, { vi: "Giám đốc FPI", en: "FPI Director" }, { vi: "CEO phê duyệt", en: "CEO approval", hideInPrint: true }, fc];
+  if (route === "S") return [...base, { vi: "Giám đốc FPI", en: "FPI Director" }, { vi: "CFO phê duyệt", en: "CFO approval", hideInPrint: true }, fc];
   if (route === "A") return [...base, fc];
   if (route === "B") return [...base, fc, { vi: "Giám đốc Đại Phát", en: "Đại Phát Director" }];
   return base;
@@ -77,7 +77,7 @@ export function predictRoute(classification: string, amount: bigint, threshold: 
   return amount < threshold ? "A" : "B";
 }
 
-/** Class for a sign-off column that shows on screen but is left off the printed form (e.g. the CEO step). */
+/** Class for a sign-off column that shows on screen but is left off the printed form (e.g. the CFO step). */
 export const printHidden = (c: { hideInPrint?: boolean }) => (c.hideInPrint ? "print:hidden" : "");
 
 export function SignOffPreview({ cols }: { cols: { vi: string; en: string; hideInPrint?: boolean }[] }) {

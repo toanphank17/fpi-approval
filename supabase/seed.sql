@@ -38,7 +38,7 @@ insert into demo_users values
   ('dpdirector@fpi-demo.test',  'Demo Vũ Thành Long',        'DAI_PHAT', 'BOD',  'DIR',    array['dp_director'], 'DAI_PHAT'),
   ('fpiteam@fpi-demo.test',     'Demo Đỗ Ngọc Lan',          'FPI',      'FIN',  'FC',     array['fpi_team'], 'FPI'),
   ('fpidirector@fpi-demo.test', 'Demo Bùi Quang Huy',        'FPI',      'BOD',  'DIR',    array['fpi_director'], 'FPI'),
-  ('ceo@fpi-demo.test',         'Demo Tổng giám đốc',        'FPI',      'BOD',  'DIR',    array['ceo'], 'FPI'),
+  ('cfo@fpi-demo.test',         'Demo Giám đốc tài chính',   'FPI',      'BOD',  'DIR',    array['cfo'], 'FPI'),
   ('fpicc@fpi-demo.test',       'Demo Nhận CC FPI',          'FPI',      'FIN',  'FC',     array['fpi_cc'], 'FPI'),
   ('storekeeper@fpi-demo.test', 'Demo Ngô Văn Tài',          'DAI_PHAT', 'WH',   'STAFF',  array['storekeeper'], 'DAI_PHAT'),
   ('qc@fpi-demo.test',          'Demo Đặng Thị Mai',         'DAI_PHAT', 'QC',   'STAFF',  array['quality_control'], 'DAI_PHAT'),
@@ -214,7 +214,7 @@ begin
     '[{"supplier":"SUP-STEEL-A","vat":10,"prices":[1450000,175000]},{"supplier":"SUP-STEEL-B","vat":10,"prices":[1520000,182000]}]', 0, true);
   perform pg_temp.decide(pr1, 'fm@fpi-demo.test', 'approve', 'Đồng ý');
   perform pg_temp.decide(pr1, 'fpidirector@fpi-demo.test', 'approve', 'Approved');
-  perform pg_temp.decide(pr1, 'ceo@fpi-demo.test', 'approve', 'Approved');
+  perform pg_temp.decide(pr1, 'cfo@fpi-demo.test', 'approve', 'Approved');
   perform pg_temp.act_as('deputy@fpi-demo.test');
   perform public.record_purchase_execution(pr1, 'PO-DP-2026-001', gen_random_uuid()::text);
 
@@ -258,7 +258,7 @@ begin
     '[{"supplier":"SUP-SEW-A","vat":8,"prices":[27500]},{"supplier":"SUP-CARTON-C","vat":8,"prices":[29000]},{"supplier":"SUP-OFF-C","vat":8,"prices":[30500]}]', 0, true);
   perform pg_temp.decide(pr8, 'fm@fpi-demo.test', 'approve', 'OK');
   perform pg_temp.decide(pr8, 'fpidirector@fpi-demo.test', 'approve', 'OK');
-  perform pg_temp.decide(pr8, 'ceo@fpi-demo.test', 'approve', 'Approved');
+  perform pg_temp.decide(pr8, 'cfo@fpi-demo.test', 'approve', 'Approved');
 
   -- Payments ---------------------------------------------------------------
   -- Route S advance (sewing), 40M, approved; payment recorded by accountant, awaiting checker (Đại Phát Director)
@@ -267,7 +267,7 @@ begin
   perform pg_temp.decide(p1, 'accountant@fpi-demo.test', 'confirm_review', 'Chứng từ hợp lệ');
   perform pg_temp.decide(p1, 'fm@fpi-demo.test', 'approve', 'Đồng ý');
   perform pg_temp.decide(p1, 'fpidirector@fpi-demo.test', 'approve', 'Approved');
-  perform pg_temp.decide(p1, 'ceo@fpi-demo.test', 'approve', 'Approved');
+  perform pg_temp.decide(p1, 'cfo@fpi-demo.test', 'approve', 'Approved');
   v_doc := pg_temp.attach(p1, 'bank_transfer_evidence', 'Uy nhiem chi (demo)', 'accountant@fpi-demo.test');
   perform pg_temp.act_as('accountant@fpi-demo.test');
   v_rec := public.record_payment(p1, 40000000, current_date, 'bank_transfer', 'UNC-DEMO-0001', v_doc, 'Chuyển khoản tạm ứng');
