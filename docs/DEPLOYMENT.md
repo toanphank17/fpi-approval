@@ -22,7 +22,7 @@ Nothing in this document has been executed yet – each step needs the owner's a
    `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_BASE_URL`,
    `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` or `SMTP_*`, `CRON_SECRET` (≥ 16 random chars). Leave
    `DEMO_MODE` unset in production.
-3. `vercel.json` schedules `/api/cron/email` every 5 minutes and `/api/cron/overdue` daily at 01:00 UTC (08:00 VN).
+3. `vercel.json` schedules `/api/cron/email` daily at 00:00 UTC (Hobby-plan limit; set `*/5 * * * *` on Pro) and `/api/cron/overdue` daily at 01:00 UTC (08:00 VN).
    On the Hobby plan crons run at most once a day – emails are still sent immediately after each action; the cron is a
    retry safety net. Pro allows the 5-minute schedule.
 4. Region: `sin1` (Singapore) to sit next to the database.
