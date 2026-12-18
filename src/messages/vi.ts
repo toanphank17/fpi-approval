@@ -182,10 +182,10 @@ const vi = {
   admin: {
     orgTitle: "Tổ chức", companies: "Công ty", departments: "Phòng ban", positions: "Chức danh", code: "Mã", nameVi: "Tên (VI)", nameEn: "Tên (EN)",
     taxCode: "Mã số thuế", address: "Địa chỉ", phone: "Điện thoại", parent: "Công ty mẹ", subsidiary: "Công ty con / Nhà máy", addDepartment: "Thêm phòng ban",
-    addPosition: "Thêm chức danh", usersTitle: "Người dùng & vai trò", pendingUsers: "{count} tài khoản mới chờ cấp quyền", pendingUsersHint: "Bấm vào tên để mở người dùng, sau đó thêm công ty (Thêm thành viên) và Cấp vai trò.", inviteUser: "Mời người dùng", fullName: "Họ tên", employeeCode: "Mã nhân viên",
+    addPosition: "Thêm chức danh", usersTitle: "Người dùng & vai trò", pendingUsers: "{count} tài khoản mới chờ cấp quyền", pendingUsersHint: "Bấm vào tên để mở người dùng, sau đó thêm công ty (Thêm thành viên) và Cấp vai trò.", inviteUser: "Thêm người dùng", initialPassword: "Mật khẩu ban đầu", initialPasswordHint: "Nhập mật khẩu (tối thiểu 10 ký tự) để tạo tài khoản dùng ngay, không cần xác minh email. Để trống thì hệ thống gửi email mời.", fullName: "Họ tên", employeeCode: "Mã nhân viên",
     roles: "Vai trò", memberships: "Thành viên công ty/phòng ban", grantRole: "Gán vai trò", revoke: "Thu hồi", scopeCompany: "Phạm vi công ty",
     scopeAll: "Mọi công ty", scopeDepartment: "Phạm vi phòng ban", addMembership: "Thêm thành viên", primary: "Chính", accountActive: "Tài khoản hoạt động",
-    disableAccount: "Vô hiệu hóa", enableAccount: "Kích hoạt", inviteSent: "Đã tạo tài khoản và gửi lời mời.", inviteNote: "Người dùng nhận email mời để tự đặt mật khẩu. Không có đăng ký tự do.",
+    disableAccount: "Vô hiệu hóa", enableAccount: "Kích hoạt", inviteSent: "Đã tạo tài khoản.", inviteNote: "Tạo tài khoản cho nhân viên. Có mật khẩu ban đầu: dùng ngay, gửi mật khẩu cho nhân viên và nhắc họ đổi trong mục Tài khoản. Không có mật khẩu: hệ thống gửi email mời.",
     adminNoApproval: "Quyền quản trị không bao gồm quyền phê duyệt tài chính. Không thể tự gán vai trò cho chính mình.",
     workflowsTitle: "Cấu hình quy trình", version: "Phiên bản", versionStatus_draft: "Bản nháp", versionStatus_active: "Đang áp dụng", versionStatus_retired: "Ngưng",
     stages: "Các bước", seq: "Thứ tự", stageKind: "Loại bước", kind_submission: "Lập & gửi", kind_review: "Kiểm tra", kind_approval: "Phê duyệt",

@@ -184,10 +184,10 @@ const en: Messages = {
   admin: {
     orgTitle: "Organization", companies: "Companies", departments: "Departments", positions: "Positions", code: "Code", nameVi: "Name (VI)", nameEn: "Name (EN)",
     taxCode: "Tax code", address: "Address", phone: "Phone", parent: "Parent company", subsidiary: "Subsidiary / Factory", addDepartment: "Add department",
-    addPosition: "Add position", usersTitle: "Users & Roles", pendingUsers: "{count} new accounts awaiting access", pendingUsersHint: "Open a user, then add a membership and grant a role.", inviteUser: "Invite user", fullName: "Full name", employeeCode: "Employee code",
+    addPosition: "Add position", usersTitle: "Users & Roles", pendingUsers: "{count} new accounts awaiting access", pendingUsersHint: "Open a user, then add a membership and grant a role.", inviteUser: "Add user", initialPassword: "Initial password", initialPasswordHint: "Enter a password (min. 10 characters) to create a ready-to-use account with no email verification. Leave empty to send an invitation email.", fullName: "Full name", employeeCode: "Employee code",
     roles: "Roles", memberships: "Company/department memberships", grantRole: "Assign role", revoke: "Revoke", scopeCompany: "Company scope",
     scopeAll: "All companies", scopeDepartment: "Department scope", addMembership: "Add membership", primary: "Primary", accountActive: "Account active",
-    disableAccount: "Disable", enableAccount: "Enable", inviteSent: "Account created and invitation sent.", inviteNote: "The user receives an invitation email to set a password. There is no self-registration.",
+    disableAccount: "Disable", enableAccount: "Enable", inviteSent: "Account created.", inviteNote: "Create an account for an employee. With an initial password it works at once; share it and ask them to change it under Account. Without one, an invitation email is sent.",
     adminNoApproval: "Administrative permissions do not include financial approval rights. You cannot change your own roles.",
     workflowsTitle: "Workflow Settings", version: "Version", versionStatus_draft: "Draft", versionStatus_active: "Active", versionStatus_retired: "Retired",
     stages: "Stages", seq: "Order", stageKind: "Stage type", kind_submission: "Prepare & submit", kind_review: "Review", kind_approval: "Approval",

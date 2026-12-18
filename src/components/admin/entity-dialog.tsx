@@ -12,7 +12,7 @@ import type { ActionResult } from "@/lib/errors";
 import { useErrorText } from "@/components/use-error-text";
 
 export type FieldDef = {
-  name: string; label: string; type?: "text" | "email" | "number" | "textarea" | "select" | "checkbox" | "multiselect";
+  name: string; label: string; type?: "text" | "email" | "password" | "number" | "textarea" | "select" | "checkbox" | "multiselect";
   options?: { value: string; label: string }[]; required?: boolean; wide?: boolean; hint?: string;
 };
 
@@ -72,7 +72,7 @@ export function EntityDialog({ title, fields, initial, fixed, action, mode = "cr
                   ) : f.type === "textarea" ? (
                     <Textarea id={id} value={String(v[f.name] ?? "")} onChange={(e) => setV({ ...v, [f.name]: e.target.value })} />
                   ) : (
-                    <Input id={id} type={f.type ?? "text"} value={String(v[f.name] ?? "")} onChange={(e) => setV({ ...v, [f.name]: e.target.value })} />
+                    <Input id={id} type={f.type ?? "text"} autoComplete={f.type === "password" ? "new-password" : undefined} value={String(v[f.name] ?? "")} onChange={(e) => setV({ ...v, [f.name]: e.target.value })} />
                   )}
                 </Field>
               );

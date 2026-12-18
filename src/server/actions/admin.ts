@@ -50,6 +50,8 @@ export async function setCompanyPolicyAction(company: string, enabled: boolean) 
 const inviteSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254), full_name: z.string().trim().min(2).max(200), employee_code: z.string().trim().max(50).optional(),
   company: uuid, department: uuid.or(z.literal("")).optional(), role: z.string().regex(/^[a-z_]{2,40}$/).or(z.literal("")).optional(),
+  // optional initial password: when given, the account is created already confirmed and no e-mail is sent
+  password: z.string().min(10).max(72).or(z.literal("")).optional(),
 });
 
 /**
@@ -64,8 +66,13 @@ export async function inviteUserAction(input: z.input<typeof inviteSchema>): Pro
   const d = p.data;
   const admin = createAdminClient();
   const redirectTo = `${env().APP_BASE_URL}/auth/callback?next=/auth/set-password`;
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(d.email, { redirectTo, data: { full_name: d.full_name } });
-  if (error || !data.user) return { ok: false, error: { code: /already/i.test(error?.message ?? "") ? "USER_EXISTS" : "INVITE_FAILED" } };
+  const { data, error } = d.password
+    ? await admin.auth.admin.createUser({
+        email: d.email, password: d.password, email_confirm: true,
+        user_metadata: { full_name: d.full_name }, app_metadata: { created_by_admin: true },
+      })
+    : await admin.auth.admin.inviteUserByEmail(d.email, { redirectTo, data: { full_name: d.full_name } });
+  if (error || !data.user) return { ok: false, error: { code: /already|exists/i.test(error?.message ?? "") ? "USER_EXISTS" : error?.code === "weak_password" ? "VALIDATION" : "INVITE_FAILED" } };
   const userId = data.user.id;
   const supabase = await createClient();
   const steps: [string, Record<string, unknown>][] = [

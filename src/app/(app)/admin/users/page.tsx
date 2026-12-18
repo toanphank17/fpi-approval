@@ -48,6 +48,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <EntityDialog title={t("inviteUser")} note={t("inviteNote")} action={inviteUserAction}
           initial={{ company: ref.companies[0]?.id ?? "", role: "requester" }}
           fields={[{ name: "full_name", label: t("fullName"), required: true }, { name: "email", label: "Email", type: "email", required: true },
+            { name: "password", label: t("initialPassword"), type: "password", hint: t("initialPasswordHint") },
             { name: "employee_code", label: t("employeeCode") }, { name: "company", label: tc("company"), type: "select", options: companyOptions, required: true },
             { name: "department", label: tc("department"), type: "select", options: deptOptions }, { name: "role", label: t("grantRole"), type: "select", options: [{ value: "", label: "—" }, ...roleOptions] }]} />
       } />
