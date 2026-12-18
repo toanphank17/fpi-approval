@@ -4,9 +4,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";
 import { Money } from "@/components/money";
 import { lineSubtotal } from "@/lib/domain/money";
@@ -14,6 +11,10 @@ import { savePurchaseAction } from "@/server/actions/requests";
 import { useAutosave } from "./use-autosave";
 import { SaveIndicator } from "./save-indicator";
 import { useEditorBus } from "./editor-bus";
+import { cn } from "@/lib/utils";
+import { cellInput, EditCell, Head, Lbl, predictRoute, routeColumns, Sheet, SheetHeader, SheetSection, SignOffPreview, Val, type SheetCompany } from "@/components/sheet";
+
+export const CLS_LABEL: Record<string, string> = { steel: "Thép / Steel", carton: "Thùng / Carton", subcontract_sewing: "May gia công / Subcontract sewing", other: "Khác / Other" };
 
 export type PurchaseItemInput = { id?: string; key: string; item_code: string; item_name: string; specification: string; unit: string; quantity: string; unit_price: string; notes: string };
 export type PurchaseInput = { title: string; department_id: string; classification: string; required_delivery_date: string; delivery_location: string; purpose: string; items: PurchaseItemInput[] };
@@ -21,15 +22,16 @@ export type PurchaseInput = { title: string; department_id: string; classificati
 const CLASSES = ["steel", "carton", "subcontract_sewing", "other"] as const;
 const newKey = () => (typeof crypto !== "undefined" ? crypto.randomUUID() : String(Math.random()));
 
-export function PurchaseEditor({ requestId, initial, lockVersion, editable, departments, quotations }: {
+export function PurchaseEditor({ requestId, initial, lockVersion, editable, departments, quotations, sheet }: {
   requestId: string; initial: PurchaseInput; lockVersion: number; editable: string[];
   departments: { id: string; name_vi: string; name_en: string }[];
   /** section 3 of the form (quotation comparison), rendered between the items and the approval section */
   quotations?: React.ReactNode;
+  /** read-only header data of the paper form */
+  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; quoteTotal: string | null };
 }) {
   const t = useTranslations("form");
   const tc = useTranslations("common");
-  const tcl = useTranslations("classification");
   const locale = useLocale();
   const router = useRouter();
   const bus = useEditorBus();
@@ -69,86 +71,85 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
   const setItem = (key: string, patch: Partial<PurchaseItemInput>) => set("items", v.items.map((i) => (i.key === key ? { ...i, ...patch } : i)));
   const num = (s: string) => s.replace(/[^\d.]/g, "");
 
+  const route = predictRoute(v.classification, sheet.quoteTotal ? BigInt(sheet.quoteTotal) : total, BigInt(sheet.threshold));
+  const dis = (f: string) => !can(f);
+
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("general")}</CardTitle>
-          <SaveIndicator state={auto.state} savedAt={auto.savedAt} error={auto.error} />
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("title")} htmlFor="title" className="sm:col-span-2">
-            <Input id="title" value={v.title} maxLength={200} disabled={!can("title")} onChange={(e) => set("title", e.target.value)} />
-          </Field>
-          <Field label={tc("department")} htmlFor="dept" hint={t("departmentHint")}>
-            <NativeSelect id="dept" value={v.department_id} disabled={!can("department_id")} onChange={(e) => set("department_id", e.target.value)}>
+    <Sheet>
+      <SheetHeader company={sheet.company} vi="PHIẾU ĐỀ NGHỊ MUA HÀNG HÓA DỊCH VỤ" en="PURCHASE REQUEST FORM"
+        aside={<SaveIndicator state={auto.state} savedAt={auto.savedAt} error={auto.error} />} />
+
+      <SheetSection>1. Thông tin đề nghị / Request details</SheetSection>
+      <table className="w-full table-fixed border-collapse">
+        <colgroup><col className="w-[22%]" /><col className="w-[28%]" /><col className="w-[20%]" /><col className="w-[30%]" /></colgroup>
+        <tbody>
+          <tr><Lbl vi="Ngày đề nghị:" en="Request date" /><Val>{sheet.requestDate}</Val><Lbl vi="Số ĐNMH:" en="Request No.:" /><Val className="font-bold">{sheet.requestNo}</Val></tr>
+          <tr><Lbl vi="Người đề nghị /" en="Requested by:" /><Val>{sheet.requester}</Val>
+            <Lbl vi="Bộ phận /" en="Department:" htmlFor="dept" />
+            <EditCell><select id="dept" className={cellInput} value={v.department_id} disabled={dis("department_id")} onChange={(e) => set("department_id", e.target.value)}>
               {departments.map((d) => <option key={d.id} value={d.id}>{locale === "vi" ? d.name_vi : d.name_en}</option>)}
-            </NativeSelect>
-          </Field>
-          <Field label={t("requiredDate")} htmlFor="rdd">
-            <Input id="rdd" type="date" value={v.required_delivery_date} disabled={!can("required_delivery_date")} onChange={(e) => set("required_delivery_date", e.target.value)} />
-          </Field>
-          <Field label={t("deliveryLocation")} htmlFor="loc">
-            <Input id="loc" value={v.delivery_location} maxLength={300} disabled={!can("delivery_location")} onChange={(e) => set("delivery_location", e.target.value)} />
-          </Field>
-          <Field label={t("purpose")} htmlFor="purpose" className="sm:col-span-2">
-            <Textarea id="purpose" value={v.purpose} maxLength={2000} disabled={!can("purpose")} onChange={(e) => set("purpose", e.target.value)} />
-          </Field>
-        </CardContent>
-      </Card>
+            </select></EditCell></tr>
+          <tr><Lbl vi="Ngày cần có hàng:" en="Required delivery date" htmlFor="rdd" />
+            <EditCell><input id="rdd" type="date" className={cellInput} value={v.required_delivery_date} disabled={dis("required_delivery_date")} onChange={(e) => set("required_delivery_date", e.target.value)} /></EditCell>
+            <Lbl vi="Địa điểm nhận hàng:" en="Delivery location" htmlFor="loc" />
+            <EditCell><input id="loc" className={cellInput} value={v.delivery_location} maxLength={300} disabled={dis("delivery_location")} onChange={(e) => set("delivery_location", e.target.value)} /></EditCell></tr>
+          <tr><Lbl vi="Tiêu đề (tóm tắt) /" en="Title" htmlFor="title" />
+            <EditCell colSpan={3}><input id="title" className={cn(cellInput, "font-medium")} value={v.title} maxLength={200} disabled={dis("title")} placeholder={t("titlePlaceholder")} onChange={(e) => set("title", e.target.value)} /></EditCell></tr>
+          <tr><Lbl vi="Lý do mua /" en="Reason for purchase:" htmlFor="purpose" />
+            <EditCell colSpan={3}><textarea id="purpose" rows={3} className={cn(cellInput, "resize-y")} value={v.purpose} maxLength={2000} disabled={dis("purpose")} onChange={(e) => set("purpose", e.target.value)} /></EditCell></tr>
+        </tbody>
+      </table>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("items")}</CardTitle>
-          <span className="text-sm">{t("estimatedTotal")}: <Money value={total.toString()} className="font-semibold" /></span>
-        </CardHeader>
-        <CardContent>
-          {!can("items") ? <Alert tone="info" className="mb-3">{t("readOnly")}</Alert> : null}
-          <Table className="text-sm">
-            <THead><TR>
-              <TH className="w-8">STT</TH><TH className="min-w-28">{t("itemCode")}</TH><TH className="min-w-48">{t("itemName")}</TH><TH className="min-w-40">{t("specification")}</TH>
-              <TH className="min-w-20">{t("unit")}</TH><TH className="min-w-24 text-right">{t("quantity")}</TH><TH className="min-w-36 text-right">{t("unitPrice")}</TH><TH className="w-36 text-right">{t("subtotal")}</TH><TH className="w-10" />
-            </TR></THead>
-            <TBody>
-              {v.items.map((i, idx) => {
-                let sub = "0"; try { sub = lineSubtotal(i.quantity || 0, i.unit_price || 0).toString(); } catch { /* invalid input */ }
-                return (
-                  <TR key={i.key}>
-                    <TD className="text-muted-foreground">{idx + 1}</TD>
-                    <TD><Input aria-label={t("itemCode")} value={i.item_code} maxLength={50} disabled={!can("items")} onChange={(e) => setItem(i.key, { item_code: e.target.value })} /></TD>
-                    <TD><Input aria-label={t("itemName")} value={i.item_name} maxLength={300} disabled={!can("items")} onChange={(e) => setItem(i.key, { item_name: e.target.value })} /></TD>
-                    <TD><Input aria-label={t("specification")} value={i.specification} maxLength={500} disabled={!can("items")} onChange={(e) => setItem(i.key, { specification: e.target.value })} /></TD>
-                    <TD><Input aria-label={t("unit")} value={i.unit} maxLength={30} disabled={!can("items")} onChange={(e) => setItem(i.key, { unit: e.target.value })} /></TD>
-                    <TD><Input aria-label={t("quantity")} inputMode="decimal" className="text-right" value={i.quantity} disabled={!can("items")} onChange={(e) => setItem(i.key, { quantity: num(e.target.value) })} /></TD>
-                    <TD><Input aria-label={t("unitPrice")} inputMode="decimal" className="text-right" value={i.unit_price} disabled={!can("items")} onChange={(e) => setItem(i.key, { unit_price: num(e.target.value) })} /></TD>
-                    <TD className="text-right"><Money value={sub} unit={false} /></TD>
-                    <TD>{can("items") ? <Button size="icon" variant="ghost" aria-label={tc("remove")} onClick={() => set("items", v.items.filter((x) => x.key !== i.key))}><Trash2 /></Button> : null}</TD>
-                  </TR>
-                );
-              })}
-            </TBody>
-          </Table>
-          {can("items") ? (
-            <Button className="mt-3" variant="outline" size="sm" onClick={() => set("items", [...v.items, { key: newKey(), item_code: "", item_name: "", specification: "", unit: "", quantity: "1", unit_price: "0", notes: "" }])}>
-              <Plus />{t("addItem")}
-            </Button>
-          ) : null}
-        </CardContent>
-      </Card>
+      <SheetSection>2. Chi tiết mua hàng hóa, dịch vụ / Details of Goods and Services Purchased</SheetSection>
+      {!can("items") ? <Alert tone="info" className="mb-2">{t("readOnly")}</Alert> : null}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] table-fixed border-collapse">
+          <colgroup><col className="w-[6%]" /><col className="w-[14%]" /><col className="w-[31%]" /><col className="w-[8%]" /><col className="w-[10%]" /><col className="w-[12%]" /><col className="w-[14%]" /><col className="w-[5%]" /></colgroup>
+          <thead><tr>
+            <Head vi="STT" en="No" /><Head vi="Mã hàng hóa vật tư" en="Material Code" /><Head vi="Tên hàng hóa vật tư dịch vụ" en="Material Description" /><Head vi="ĐVT" en="Unit" />
+            <Head vi="Số lượng" en="Quantity" /><Head vi="Đơn giá" en="Unit price" /><Head vi="Thành tiền" en="Amount" /><th className="border border-slate-400 bg-slate-200"><span className="sr-only">{tc("remove")}</span></th>
+          </tr></thead>
+          <tbody>
+            {v.items.map((i, idx) => {
+              let sub = "0"; try { sub = lineSubtotal(i.quantity || 0, i.unit_price || 0).toString(); } catch { /* invalid input */ }
+              return (
+                <tr key={i.key}>
+                  <Val className="text-center">{idx + 1}</Val>
+                  <EditCell><input aria-label={`${t("itemCode")} ${idx + 1}`} className={cellInput} value={i.item_code} maxLength={50} disabled={dis("items")} onChange={(e) => setItem(i.key, { item_code: e.target.value })} /></EditCell>
+                  <EditCell><input aria-label={`${t("itemName")} ${idx + 1}`} className={cellInput} value={i.item_name} maxLength={300} disabled={dis("items")} onChange={(e) => setItem(i.key, { item_name: e.target.value })} /></EditCell>
+                  <EditCell><input aria-label={`${t("unit")} ${idx + 1}`} className={cellInput} value={i.unit} maxLength={30} disabled={dis("items")} onChange={(e) => setItem(i.key, { unit: e.target.value })} /></EditCell>
+                  <EditCell><input aria-label={`${t("quantity")} ${idx + 1}`} inputMode="decimal" className={cn(cellInput, "text-right tabular-nums")} value={i.quantity} disabled={dis("items")} onChange={(e) => setItem(i.key, { quantity: num(e.target.value) })} /></EditCell>
+                  <EditCell><input aria-label={`${t("unitPrice")} ${idx + 1}`} inputMode="decimal" className={cn(cellInput, "text-right tabular-nums")} value={i.unit_price} disabled={dis("items")} onChange={(e) => setItem(i.key, { unit_price: num(e.target.value) })} /></EditCell>
+                  <Val className="text-right tabular-nums"><Money value={sub} unit={false} /></Val>
+                  <Val className="p-0 text-center">{can("items") ? <button type="button" className="p-1.5 text-slate-500 hover:text-red-600" aria-label={`${tc("remove")} ${idx + 1}`} onClick={() => set("items", v.items.filter((x) => x.key !== i.key))}><Trash2 className="size-4" /></button> : null}</Val>
+                </tr>
+              );
+            })}
+            <tr><Lbl vi="Tổng cộng / Total" colSpan={6} /><Val className="text-right font-bold tabular-nums"><Money value={total.toString()} unit={false} /></Val><Val /></tr>
+          </tbody>
+        </table>
+      </div>
+      {can("items") ? (
+        <Button className="mt-2" variant="outline" size="sm" onClick={() => set("items", [...v.items, { key: newKey(), item_code: "", item_name: "", specification: "", unit: "", quantity: "1", unit_price: "0", notes: "" }])}>
+          <Plus />{t("addItem")}
+        </Button>
+      ) : null}
 
+      <SheetSection>3. So sánh báo giá / Quotation comparison</SheetSection>
       {quotations}
 
-      <Card>
-        <CardHeader><CardTitle>{t("approvalSection_purchase")}</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("classification")} htmlFor="cls" hint={t("classificationHint")}>
-            <NativeSelect id="cls" value={v.classification} disabled={!can("classification")} onChange={(e) => { set("classification", e.target.value); bus.emit({ classification: e.target.value }); }}>
-              {CLASSES.map((c) => <option key={c} value={c}>{tcl(c)}</option>)}
-            </NativeSelect>
-          </Field>
-          <p className="self-end text-sm text-muted-foreground">{t("routeHint")}</p>
-        </CardContent>
-      </Card>
-    </>
+      <SheetSection>4. Ký xác nhận, phê duyệt và hậu kiểm / Signature, approval and post-review</SheetSection>
+      <table className="w-full table-fixed border-collapse">
+        <colgroup><col className="w-[30%]" /><col className="w-[70%]" /></colgroup>
+        <tbody>
+          <tr><Lbl vi="Phân loại hàng hóa dịch vụ" en="Classification of Goods and Services" htmlFor="cls" />
+            <EditCell><select id="cls" className={cellInput} value={v.classification} disabled={dis("classification")} onChange={(e) => { set("classification", e.target.value); bus.emit({ classification: e.target.value }); }}>
+              {CLASSES.map((c) => <option key={c} value={c}>{CLS_LABEL[c]}</option>)}
+            </select></EditCell></tr>
+          <tr><Lbl vi="Luồng phê duyệt" en="Approval workflow" /><Val className="font-bold">{route ?? ""} <span className="font-normal text-xs text-slate-600">{t("routeHint")}</span></Val></tr>
+        </tbody>
+      </table>
+      <SignOffPreview cols={routeColumns("purchase", route)} />
+    </Sheet>
   );
 }

@@ -16,6 +16,7 @@ import { PurchaseEditor } from "@/components/edit/purchase-editor";
 import { PaymentEditor } from "@/components/edit/payment-editor";
 import { QuotationsEditor } from "@/components/edit/quotations-editor";
 import { EditSubmit } from "@/components/edit/edit-submit";
+import { formatDate } from "@/lib/domain/format";
 
 export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -46,6 +47,13 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
   const company = ref.companies.find((c) => c.id === companyId);
 
   const pr = b.purchase as Record<string, string | boolean | null> | null;
+  const sheetBase = {
+    company: company ? { name_vi: company.name_vi, name_en: company.name_en } : null,
+    requestNo: r.request_no, requestDate: formatDate(r.request_date ?? r.created_at, "vi"),
+    requester: (one(r.requester) as { full_name: string } | null)?.full_name ?? "",
+    threshold: String(setting("routine_threshold_vnd", 50000000)),
+  };
+  const selectedQuote = b.quotations.find((q) => q.id === pr?.selected_quotation_id);
   const pay = b.payment as Record<string, string | null> | null;
 
   return (
@@ -68,6 +76,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
           {isPurchase ? (
             <>
               <PurchaseEditor requestId={id} lockVersion={r.lock_version} editable={b.ctx.fields} departments={departments}
+                sheet={{ ...sheetBase, quoteTotal: selectedQuote ? String(selectedQuote.total_payable) : null }}
                 quotations={<QuotationsEditor requestId={id} companyId={companyId} items={b.items} quotations={b.quotations} suppliers={(suppliers ?? []).map((s) => ({ id: s.id, name: s.name }))}
                 selectedId={(pr?.selected_quotation_id as string) ?? null} selectionReason={(pr?.selection_reason as string) ?? ""} confirmedAt={(pr?.quotation_confirmed_at as string) ?? null}
                 exception={!!pr?.quotation_exception} exceptionReason={(pr?.quotation_exception_reason as string) ?? ""} exceptionAllowed={!!company?.quotation_exception_enabled}
@@ -83,6 +92,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
             </>
           ) : (
             <PaymentEditor requestId={id} lockVersion={r.lock_version} editable={b.ctx.fields} departments={departments}
+              sheet={{ ...sheetBase, documents: b.documents.filter((d) => !d.is_removed).flatMap((d) => d.versions.filter((x) => x.status === "active").map((x) => x.original_filename)) }}
               suppliers={suppliers ?? []} purchases={(purchases ?? []) as { id: string; request_no: string; title: string; total_amount: string; classification: string }[]}
               initial={{
                 title: r.title, department_id: deptId, classification: r.classification,

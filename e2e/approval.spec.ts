@@ -41,7 +41,7 @@ test("requester creates a purchase draft and autosave persists it", async ({ pag
   await page.getByRole("button", { name: "Thêm dòng" }).click();
   await page.getByLabel("Tên hàng hóa vật tư dịch vụ").first().fill("Bút bi");
   await page.getByLabel("ĐVT").first().fill("hộp");
-  await page.getByLabel("Đơn giá", { exact: true }).first().fill("50000");
+  await page.getByLabel("Đơn giá 1", { exact: true }).fill("50000");
   await expect(page.getByText(/Đã tự động lưu/)).toBeVisible({ timeout: 20_000 });
   await page.reload();
   await expect(page.getByLabel("Lý do mua")).toHaveValue("Kiểm thử tự động");

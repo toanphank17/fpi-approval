@@ -5,13 +5,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Head, Lbl, Val } from "@/components/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, NativeSelect, Textarea, Label } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
-import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/money";
-import { ComparisonTable } from "@/components/detail/comparison-table";
 import { lineSubtotal, vatAmount } from "@/lib/domain/money";
 import type { Quotation } from "@/server/request-bundle";
 import { confirmSupplierAction, deleteQuotationAction, saveQuotationAction, setQuotationExceptionAction, upsertSupplierAction } from "@/server/actions/requests";
@@ -52,36 +50,46 @@ export function QuotationsEditor({ requestId, companyId, items, quotations, supp
     router.refresh();
   });
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
-        <Badge tone={comparable >= required || exc.on ? "green" : "amber"}>{t("count", { count: comparable, required })}</Badge>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">{t("intro")}</p>
-        {!items.length ? <Alert tone="info">{t("noItems")}</Alert> : null}
-        <ComparisonTable items={items} quotations={quotations} selectedId={selectedId} />
-        {quotations.length ? (
-          <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-            {quotations.map((q) => (
-              <li key={q.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
-                <span className="min-w-0 flex-1 truncate font-medium">{q.supplier?.name}</span>
-                <Money value={q.total_payable} className="font-semibold" />
-                {q.id === selectedId ? <Badge tone="emerald"><CheckCircle2 className="size-3" />{t("selected")}</Badge> : null}
-                {canEdit ? <>
-                  <Button size="sm" variant="ghost" onClick={() => setEditing(q)}><Pencil />{tc("edit")}</Button>
-                  <Button size="sm" variant="ghost" disabled={pending} onClick={() => withLock((l) => deleteQuotationAction(requestId, l, q.id))} aria-label={t("deleteQuotation")}><Trash2 /></Button>
-                  <Button size="sm" variant={q.id === selectedId ? "subtle" : "outline"} onClick={() => setSelecting(q)}>{q.id === selectedId ? t("confirmSelection") : t("select")}</Button>
-                </> : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {canEdit && items.length ? <Button variant="outline" size="sm" className="self-start" onClick={() => setEditing("new")}><Plus />{t("addSupplier")}</Button> : null}
-        {confirmedAt ? <p className="text-xs text-green-700">✓ {t("confirmedBy", { time: new Date(confirmedAt).toLocaleString() })}{selectionReason ? ` — ${selectionReason}` : ""}</p> : <p className="text-xs text-amber-700">{t("notConfirmed")}</p>}
-        <p className="text-xs text-muted-foreground">{t("attachmentHint")} {t("backendCalc")}</p>
+  const cols = Math.max(3, quotations.length);
+  const slots = Array.from({ length: cols }, (_, i) => quotations[i]);
+  const selIdx = selected ? quotations.indexOf(selected) : -1;
+  const firstEmpty = quotations.length;
 
+  return (
+    <div className="flex flex-col gap-2">
+      {!items.length ? <Alert tone="info">{t("noItems")}</Alert> : null}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] table-fixed border-collapse">
+          <colgroup><col className="w-[22%]" />{slots.map((_, i) => <col key={i} />)}</colgroup>
+          <thead><tr><Head vi="Tiêu chí / Criteria" />{slots.map((_, i) => <Head key={i} vi={`Nhà cung cấp ${i + 1}`} en={`Supplier ${i + 1}`} />)}</tr></thead>
+          <tbody>
+            <tr><Lbl vi="Tên nhà cung cấp" en="Supplier name" />{slots.map((q, i) => (
+              <Val key={i} className={q && q.id === selectedId ? "bg-emerald-50" : undefined}>
+                {q ? <>{q.supplier?.name}{q.id === selectedId ? <span className="ml-1 inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-700"><CheckCircle2 className="size-3" />{t("selected")}</span> : null}</>
+                  : canEdit && items.length && i === firstEmpty ? <button type="button" className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline" onClick={() => setEditing("new")}><Plus className="size-4" />{t("addSupplier")}</button> : null}
+              </Val>))}</tr>
+            <tr><Lbl vi="Tổng thanh toán (VND)" en="Total payable" />{slots.map((q, i) => <Val key={i} className="text-right tabular-nums">{q ? <Money value={q.total_payable} unit={false} /> : null}</Val>)}</tr>
+            <tr><Lbl vi="Ngày dự kiến giao" en="Expected delivery date" />{slots.map((q, i) => <Val key={i}>{q?.delivery_lead_time}</Val>)}</tr>
+            <tr><Lbl vi="Ghi chú" en="Note" />{slots.map((q, i) => <Val key={i} className="whitespace-pre-line">{q ? [q.payment_terms ? `TT: ${q.payment_terms}` : "", q.notes ?? ""].filter(Boolean).join("\n") : null}</Val>)}</tr>
+            {canEdit && quotations.length ? (
+              <tr><Lbl vi="Thao tác" en="Actions" />{slots.map((q, i) => (
+                <Val key={i}>{q ? (
+                  <div className="flex flex-wrap gap-1">
+                    <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditing(q)}><Pencil />{tc("edit")}</Button>
+                    <Button size="sm" variant="ghost" className="h-7 px-2" disabled={pending} onClick={() => withLock((l) => deleteQuotationAction(requestId, l, q.id))} aria-label={`${t("deleteQuotation")} ${i + 1}`}><Trash2 /></Button>
+                    <Button size="sm" variant={q.id === selectedId ? "subtle" : "outline"} className="h-7 px-2" onClick={() => setSelecting(q)}>{q.id === selectedId ? t("confirmSelection") : t("select")}</Button>
+                  </div>) : null}</Val>))}</tr>
+            ) : null}
+            <tr><Val colSpan={cols + 1} className="text-xs italic">So sánh tối thiểu 2 báo giá dưới 50 triệu hoặc 3 báo giá từ 50 triệu.<br />Compare at least 2 quotes below VND 50m or 3 quotes from VND 50m.
+              <span className={comparable >= required || exc.on ? "ml-2 not-italic font-semibold text-emerald-700" : "ml-2 not-italic font-semibold text-amber-700"}>({t("count", { count: comparable, required })})</span></Val></tr>
+            <tr><Lbl vi="Nhà cung cấp đề xuất" en="Recommended supplier" /><Val colSpan={cols}>{selected ? `Nhà cung cấp ${selIdx + 1} / Supplier ${selIdx + 1}: ${selected.supplier?.name ?? ""}` : <span className="text-amber-700">{t("notConfirmed")}</span>}</Val></tr>
+            <tr><Lbl vi="Lý do lựa chọn /" en="Reason for selection" /><Val colSpan={cols}>{selected ? selectionReason : ""}</Val></tr>
+            <tr><Lbl vi="Tổng tiền báo giá /" en="Proposed total" /><Val colSpan={cols} className="font-bold">{selected ? <Money value={selected.total_payable} /> : null}</Val></tr>
+          </tbody>
+        </table>
+      </div>
+      {confirmedAt ? <p className="text-xs text-green-700">✓ {t("confirmedBy", { time: new Date(confirmedAt).toLocaleString() })}</p> : null}
+      <p className="text-xs text-muted-foreground">{t("attachmentHint")} {t("backendCalc")}</p>
         {canException ? (
           <div className="rounded-md border border-border p-3">
             <label className="flex items-center gap-2 text-sm font-medium">
@@ -99,7 +107,6 @@ export function QuotationsEditor({ requestId, companyId, items, quotations, supp
             ) : null}
           </div>
         ) : null}
-      </CardContent>
 
       {editing ? (
         <QuotationDialog key={editing === "new" ? "new" : editing.id} quotation={editing === "new" ? null : editing} items={items} suppliers={suppliers} companyId={companyId}
@@ -109,7 +116,7 @@ export function QuotationsEditor({ requestId, companyId, items, quotations, supp
 
       <SelectDialog q={selecting} initialReason={selecting?.id === selectedId ? selectionReason : ""} pending={pending} onClose={() => setSelecting(null)}
         onConfirm={(reason) => selecting && withLock((l) => confirmSupplierAction(requestId, l, selecting.id, reason), t("selected"), () => setSelecting(null))} />
-    </Card>
+    </div>
   );
 }
 

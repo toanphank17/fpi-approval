@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { RequestBundle } from "@/server/request-bundle";
 import { one } from "@/server/queries";
 import { formatVnd } from "@/lib/domain/money";
@@ -6,47 +5,23 @@ import { formatDate, formatDateTime } from "@/lib/domain/format";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
 import { isSigned, SIGN_STATE, signOffColumns } from "@/server/sign-off";
 import { cn } from "@/lib/utils";
+import { Head, Lbl, Sheet, SheetHeader, SheetSection, Val, type SheetCompany } from "@/components/sheet";
 
 /*
  * The request shown as the paper form (sheet 2 of the ĐNMH / ĐNTT Excel templates), in the same layout as the PDF.
  * Labels are bilingual exactly as on the template, whatever the interface language.
  */
 
-type Company = { name_vi: string; name_en: string } | null | undefined;
+type Company = SheetCompany;
 const vnd = (v: string | number | bigint | null | undefined) => (v === null || v === undefined || v === "" ? "" : formatVnd(v, "vi", false));
 const CLS: Record<string, string> = { steel: "Thép / Steel", carton: "Thùng / Carton", subcontract_sewing: "May gia công / Subcontract sewing", other: "Khác / Other" };
 
-function Lbl({ vi, en, className, colSpan }: { vi: string; en?: string; className?: string; colSpan?: number }) {
-  return (
-    <th scope="row" colSpan={colSpan} className={cn("break-words border border-slate-400 bg-slate-50 px-1.5 py-1 text-left align-top text-xs font-semibold", className)}>
-      {vi}{en ? <span className="block font-normal text-slate-600">{en}</span> : null}
-    </th>
-  );
-}
-function Val({ children, className, colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) {
-  return <td colSpan={colSpan} className={cn("break-words border border-slate-400 px-1.5 py-1 align-top text-[13px]", className)}>{children}</td>;
-}
-function Head({ vi, en, className }: { vi: string; en?: string; className?: string }) {
-  return <th scope="col" className={cn("break-words border border-slate-400 bg-slate-200 px-1 py-1 text-center text-[11px] font-bold leading-tight", className)}>{vi}{en ? <span className="block font-semibold">{en}</span> : null}</th>;
-}
-function Section({ children }: { children: ReactNode }) {
-  return <h3 className="mt-5 mb-1.5 text-sm font-bold">{children}</h3>;
-}
+const Section = SheetSection;
 function Words({ amount }: { amount: string }) {
   return <span className="italic">{vndToVietnameseWords(amount)}<span className="block text-slate-600">({vndToEnglishWords(amount)})</span></span>;
 }
 
-function FormHeader({ company, vi, en }: { company: Company; vi: string; en: string }) {
-  return (
-    <div className="text-center">
-      <p className="text-sm font-bold uppercase">{company?.name_vi}</p>
-      <p className="text-xs font-semibold uppercase">{company?.name_en}</p>
-      <p className="text-xs">----- o O o -----</p>
-      <p className="mt-3 text-lg font-bold">{vi}</p>
-      <p className="text-sm font-semibold">{en}</p>
-    </div>
-  );
-}
+const FormHeader = SheetHeader;
 
 function SignOff({ b }: { b: RequestBundle }) {
   const cols = signOffColumns(b);
@@ -70,10 +45,6 @@ function SignOff({ b }: { b: RequestBundle }) {
       </table>
     </div>
   );
-}
-
-function Sheet({ children }: { children: ReactNode }) {
-  return <div className="rounded-md border border-border bg-white p-3 text-slate-900 shadow-sm sm:p-5">{children}</div>;
 }
 
 export function PurchaseFormSheet({ b, company }: { b: RequestBundle; company: Company }) {
