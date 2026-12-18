@@ -37,13 +37,13 @@ test("requester creates a purchase draft and autosave persists it", async ({ pag
   await page.getByLabel(/Tiêu đề/).fill("E2E – Bút bi văn phòng");
   await page.getByRole("button", { name: /Tạo bản nháp/ }).click();
   await expect(page).toHaveURL(/\/edit$/);
-  await page.getByLabel("Mục đích mua hàng").fill("Kiểm thử tự động");
+  await page.getByLabel("Lý do mua").fill("Kiểm thử tự động");
   await page.getByRole("button", { name: "Thêm dòng" }).click();
-  await page.getByLabel("Tên hàng").first().fill("Bút bi");
+  await page.getByLabel("Tên hàng hóa vật tư dịch vụ").first().fill("Bút bi");
   await page.getByLabel("ĐVT").first().fill("hộp");
-  await page.getByLabel("Đơn giá dự kiến").first().fill("50000");
+  await page.getByLabel("Đơn giá", { exact: true }).first().fill("50000");
   await expect(page.getByText(/Đã tự động lưu/)).toBeVisible({ timeout: 20_000 });
   await page.reload();
-  await expect(page.getByLabel("Mục đích mua hàng")).toHaveValue("Kiểm thử tự động");
-  await expect(page.getByLabel("Tên hàng").first()).toHaveValue("Bút bi");
+  await expect(page.getByLabel("Lý do mua")).toHaveValue("Kiểm thử tự động");
+  await expect(page.getByLabel("Tên hàng hóa vật tư dịch vụ").first()).toHaveValue("Bút bi");
 });

@@ -21,9 +21,11 @@ export type PurchaseInput = { title: string; department_id: string; classificati
 const CLASSES = ["steel", "carton", "subcontract_sewing", "other"] as const;
 const newKey = () => (typeof crypto !== "undefined" ? crypto.randomUUID() : String(Math.random()));
 
-export function PurchaseEditor({ requestId, initial, lockVersion, editable, departments }: {
+export function PurchaseEditor({ requestId, initial, lockVersion, editable, departments, quotations }: {
   requestId: string; initial: PurchaseInput; lockVersion: number; editable: string[];
   departments: { id: string; name_vi: string; name_en: string }[];
+  /** section 3 of the form (quotation comparison), rendered between the items and the approval section */
+  quotations?: React.ReactNode;
 }) {
   const t = useTranslations("form");
   const tc = useTranslations("common");
@@ -68,7 +70,7 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
   const num = (s: string) => s.replace(/[^\d.]/g, "");
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <Card>
         <CardHeader>
           <CardTitle>{t("general")}</CardTitle>
@@ -81,11 +83,6 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
           <Field label={tc("department")} htmlFor="dept" hint={t("departmentHint")}>
             <NativeSelect id="dept" value={v.department_id} disabled={!can("department_id")} onChange={(e) => set("department_id", e.target.value)}>
               {departments.map((d) => <option key={d.id} value={d.id}>{locale === "vi" ? d.name_vi : d.name_en}</option>)}
-            </NativeSelect>
-          </Field>
-          <Field label={t("classification")} htmlFor="cls" hint={t("classificationHint")}>
-            <NativeSelect id="cls" value={v.classification} disabled={!can("classification")} onChange={(e) => { set("classification", e.target.value); bus.emit({ classification: e.target.value }); }}>
-              {CLASSES.map((c) => <option key={c} value={c}>{tcl(c)}</option>)}
             </NativeSelect>
           </Field>
           <Field label={t("requiredDate")} htmlFor="rdd">
@@ -109,7 +106,7 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
           {!can("items") ? <Alert tone="info" className="mb-3">{t("readOnly")}</Alert> : null}
           <Table className="text-sm">
             <THead><TR>
-              <TH className="w-8">#</TH><TH className="min-w-28">{t("itemCode")}</TH><TH className="min-w-48">{t("itemName")}</TH><TH className="min-w-40">{t("specification")}</TH>
+              <TH className="w-8">STT</TH><TH className="min-w-28">{t("itemCode")}</TH><TH className="min-w-48">{t("itemName")}</TH><TH className="min-w-40">{t("specification")}</TH>
               <TH className="min-w-20">{t("unit")}</TH><TH className="min-w-24 text-right">{t("quantity")}</TH><TH className="min-w-36 text-right">{t("unitPrice")}</TH><TH className="w-36 text-right">{t("subtotal")}</TH><TH className="w-10" />
             </TR></THead>
             <TBody>
@@ -138,6 +135,20 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
           ) : null}
         </CardContent>
       </Card>
-    </div>
+
+      {quotations}
+
+      <Card>
+        <CardHeader><CardTitle>{t("approvalSection_purchase")}</CardTitle></CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("classification")} htmlFor="cls" hint={t("classificationHint")}>
+            <NativeSelect id="cls" value={v.classification} disabled={!can("classification")} onChange={(e) => { set("classification", e.target.value); bus.emit({ classification: e.target.value }); }}>
+              {CLASSES.map((c) => <option key={c} value={c}>{tcl(c)}</option>)}
+            </NativeSelect>
+          </Field>
+          <p className="self-end text-sm text-muted-foreground">{t("routeHint")}</p>
+        </CardContent>
+      </Card>
+    </>
   );
 }

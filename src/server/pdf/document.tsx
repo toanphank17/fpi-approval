@@ -40,14 +40,8 @@ const s = StyleSheet.create({
 
 const vnd = (v: string | number | bigint | null | undefined) => (v === null || v === undefined ? "—" : formatVnd(v, "vi", false));
 const L = (vi: string, en: string) => `${vi} / ${en}`;
-const CLASS: Record<string, string> = { steel: "Thép / Steel", carton: "Thùng carton / Carton", subcontract_sewing: "May gia công / Subcontract sewing", other: "Khác / Other" };
-const ROUTE: Record<string, string> = { S: "S – nhóm đặc biệt / special group", A: "A – dưới 50 triệu / below 50M", B: "B – từ 50 triệu / 50M and above" };
 const ACTION: Record<string, string> = { submit: "Gửi duyệt / Submitted", resubmit: "Gửi lại / Resubmitted", approve: "Phê duyệt / Approved", confirm_review: "Xác nhận kiểm tra / Review confirmed",
   return: "Trả lại / Returned", reject: "Từ chối / Rejected", complete_post_review: "Hậu kiểm / Post-review" };
-
-function KV({ k, v }: { k: string; v: string | null | undefined }) {
-  return <View style={s.kv}><Text style={s.kvk}>{k}</Text><Text style={{ flex: 1 }}>{v || "—"}</Text></View>;
-}
 
 function Cells({ widths, cells, header = false, right = [] }: { widths: number[]; cells: string[]; header?: boolean; right?: number[] }) {
   return (
@@ -79,6 +73,11 @@ function Header({ ctx, titleVi, titleEn }: { ctx: PdfContext; titleVi: string; t
   );
 }
 
+/** Small revision line above the template header (the template itself has no such field). */
+function FormMeta({ ctx }: { ctx: PdfContext }) {
+  return <Text style={[s.muted, { textAlign: "right", fontSize: 7 }]}>{L("Phiên bản", "Revision")} {ctx.b.req.current_revision}</Text>;
+}
+
 function Footer({ ctx }: { ctx: PdfContext }) {
   return (
     <View style={s.footer} fixed>
@@ -102,35 +101,103 @@ function Watermark({ ctx }: { ctx: PdfContext }) {
   return <Text style={s.watermark} fixed>{ctx.b.req.status === "draft" ? "BẢN NHÁP · DRAFT" : "CHƯA DUYỆT HOÀN TẤT · NOT FINAL"}</Text>;
 }
 
-function ApprovalBlock({ ctx }: { ctx: PdfContext }) {
+/* ---------- Form layout that mirrors the ĐNMH / ĐNTT Excel templates (sheet 2) ---------- */
+const g = StyleSheet.create({
+  box: { borderWidth: 0.6, borderColor: "#475569" },
+  sec: { fontSize: 9, fontWeight: 700, marginTop: 9, marginBottom: 3 },
+  line: { flexDirection: "row", borderTopWidth: 0.6, borderColor: "#475569" },
+  lab: { padding: 3, fontWeight: 600, fontSize: 7.5, borderRightWidth: 0.6, borderColor: "#475569", backgroundColor: "#F8FAFC" },
+  val: { padding: 3, borderRightWidth: 0.6, borderColor: "#475569" },
+  th: { padding: 3, fontWeight: 700, fontSize: 7.2, textAlign: "center", borderRightWidth: 0.6, borderColor: "#475569", backgroundColor: "#E2E8F0" },
+});
+const B = (vi: string, en: string) => `${vi}\n${en}`;
+
+/** One bordered row of label/value pairs; widths in % add up to 100. */
+function Line({ first, cells }: { first?: boolean; cells: { w: number; t: string; label?: boolean; right?: boolean; bold?: boolean; italic?: boolean }[] }) {
+  return (
+    <View style={first ? s.row : g.line} wrap={false}>
+      {cells.map((c, i) => (
+        <Text key={i} style={[c.label ? g.lab : g.val, { width: `${c.w}%`, textAlign: c.right ? "right" : "left" },
+          c.bold ? { fontWeight: 700 } : {}, c.italic ? { fontStyle: "italic" } : {}, i === cells.length - 1 ? { borderRightWidth: 0 } : {}]}>{c.t}</Text>
+      ))}
+    </View>
+  );
+}
+function HeadRow({ widths, cells }: { widths: number[]; cells: string[] }) {
+  return (
+    <View style={s.row} wrap={false}>
+      {cells.map((c, i) => <Text key={i} style={[g.th, { width: `${widths[i]}%` }, i === cells.length - 1 ? { borderRightWidth: 0 } : {}]}>{c}</Text>)}
+    </View>
+  );
+}
+
+/** Company header and form title, laid out as on the Excel form. */
+function FormHeader({ ctx, vi, en }: { ctx: PdfContext; vi: string; en: string }) {
+  return (
+    <View style={{ alignItems: "center", marginBottom: 6 }}>
+      <Text style={{ fontWeight: 700, fontSize: 10, textAlign: "center" }}>{(ctx.company?.name_vi ?? "").toUpperCase()}</Text>
+      <Text style={{ fontWeight: 600, fontSize: 8.5, textAlign: "center" }}>{(ctx.company?.name_en ?? "").toUpperCase()}</Text>
+      <Text style={{ fontSize: 8, marginTop: 1 }}>----- o O o -----</Text>
+      <Text style={{ fontWeight: 700, fontSize: 13, marginTop: 6 }}>{vi}</Text>
+      <Text style={{ fontWeight: 600, fontSize: 9 }}>{en}</Text>
+    </View>
+  );
+}
+
+const CLS_FORM: Record<string, string> = { steel: "Thép / Steel", carton: "Thùng / Carton", subcontract_sewing: "May gia công / Subcontract sewing", other: "Khác / Other" };
+
+/**
+ * The sign-off block of the template: one column per workflow stage (requester first), plus the FPI
+ * post-review column when the route has one. Online approvals show who approved and when; there is no
+ * handwritten signature.
+ */
+function SignOff({ ctx }: { ctx: PdfContext }) {
   const b = ctx.b;
   const inst = b.activeInstance;
-  if (!inst) return null;
+  if (!inst) {
+    return <Text style={[s.muted, { marginTop: 4 }]}>{L("Luồng phê duyệt được xác định khi gửi duyệt.", "The approval route is set on submission.")}</Text>;
+  }
   const stages = b.stages.filter((x) => x.version_id === inst.workflow_version_id && x.is_enabled).sort((a, z) => a.seq - z.seq);
   const submit = [...b.actions].reverse().find((a) => a.action === "submit" || a.action === "resubmit");
-  const cols = stages.length;
+  type Col = { vi: string; en: string; state: string; who?: string | null; at?: string | null; done: boolean };
+  const cols: Col[] = stages.map((st) => {
+    const task = [...b.tasks].reverse().find((t) => t.instance_id === inst.id && t.stage_id === st.id && t.is_valid);
+    const isSubmit = st.stage_kind === "submission";
+    const done = isSubmit ? !!submit : task?.status === "approved";
+    return {
+      vi: st.name_vi, en: st.name_en, done,
+      state: done ? (isSubmit ? "Đã gửi / Submitted" : "Đã duyệt / Approved") : task?.status === "pending" ? "Đang chờ / Pending" : "",
+      who: done ? (isSubmit ? (one(b.req.requester) as { full_name: string } | null)?.full_name : task?.completed_by_profile?.full_name) : null,
+      at: done ? (isSubmit ? submit?.created_at : task?.completed_at) : null,
+    };
+  });
+  if (inst.version?.post_review_enabled) {
+    const pr = b.postReviews[0];
+    const done = !!pr && pr.status !== "pending";
+    cols.push({ vi: "FPI hậu kiểm", en: "FPI post review", done,
+      state: done ? (pr.status === "ok" ? "Đạt / OK" : "Ngoại lệ / Exception") : pr ? "Chờ hậu kiểm / Pending" : "",
+      who: done ? pr.reviewer?.full_name : null, at: done ? pr.reviewed_at : null });
+  }
+  const w = 100 / cols.length;
   return (
-    <View wrap={false}>
-      <Text style={s.h2}>{L("Xác nhận phê duyệt trực tuyến", "Online approval record")}</Text>
-      <View style={[s.row, s.table]}>
-        {stages.map((st, i) => {
-          const task = [...b.tasks].reverse().find((t) => t.instance_id === inst.id && t.stage_id === st.id && t.is_valid);
-          const isSubmit = st.stage_kind === "submission";
-          const done = isSubmit ? !!submit : task?.status === "approved";
-          const who = isSubmit ? (one(b.req.requester) as { full_name: string } | null)?.full_name : task?.completed_by_profile?.full_name;
-          const at = isSubmit ? submit?.created_at : task?.completed_at;
-          return (
-            <View key={st.id} style={{ width: `${100 / cols}%`, padding: 4, borderRightWidth: i < cols - 1 ? 0.5 : 0, borderColor: C.line, minHeight: 62 }}>
-              <Text style={{ fontWeight: 600, fontSize: 7.5 }}>{st.name_vi}</Text>
-              <Text style={[s.muted, { fontSize: 6.5 }]}>{st.name_en}</Text>
-              <Text style={{ marginTop: 6, color: done ? C.brand : C.muted, fontWeight: 600 }}>{done ? (isSubmit ? "✓ Đã gửi / Submitted" : "✓ Đã duyệt / Approved") : task?.status === "pending" ? "… Đang chờ / Pending" : "—"}</Text>
-              {done ? <Text>{who}</Text> : null}
-              {done && at ? <Text style={s.muted}>{formatDateTime(at, "vi")}</Text> : null}
-            </View>
-          );
-        })}
+    <View style={[g.box, { marginTop: 4 }]} wrap={false}>
+      <HeadRow widths={cols.map(() => w)} cells={cols.map((c) => B(c.vi, c.en))} />
+      <View style={g.line}>
+        {cols.map((c, i) => (
+          <View key={i} style={[g.val, { width: `${w}%`, minHeight: 48, alignItems: "center", justifyContent: "center" }, i === cols.length - 1 ? { borderRightWidth: 0 } : {}]}>
+            <Text style={{ fontSize: 6.5, color: C.muted }}>Ký / Sign-off</Text>
+            {c.state ? <Text style={{ marginTop: 3, fontWeight: 700, color: c.done ? C.brand : C.muted, textAlign: "center" }}>{c.done ? "✓ " : ""}{c.state}</Text> : null}
+            {c.who ? <Text style={{ textAlign: "center" }}>{c.who}</Text> : null}
+          </View>
+        ))}
       </View>
-      {inst.version?.post_review_enabled ? <Text style={[s.muted, { marginTop: 3 }]}>{L("Hậu kiểm FPI thực hiện sau khi mua/thanh toán (không phải bước duyệt trước).", "FPI post-review takes place after execution (not a pre-approval step).")}</Text> : null}
+      <View style={g.line}>
+        {cols.map((c, i) => (
+          <Text key={i} style={[g.val, { width: `${w}%`, fontSize: 7 }, i === cols.length - 1 ? { borderRightWidth: 0 } : {}]}>
+            Ngày / Date: {c.at ? formatDateTime(c.at, "vi") : "____/____/______"}
+          </Text>
+        ))}
+      </View>
     </View>
   );
 }
@@ -138,40 +205,67 @@ function ApprovalBlock({ ctx }: { ctx: PdfContext }) {
 function PurchaseForm({ ctx }: { ctx: PdfContext }) {
   const b = ctx.b; const r = b.req; const pr = b.purchase as Record<string, string | null> | null;
   const sel = b.quotations.find((q) => q.id === pr?.selected_quotation_id);
-  const W = [5, 12, 27, 18, 7, 9, 11, 11];
+  const requester = (one(r.requester) as { full_name: string } | null)?.full_name ?? "";
+  const dept = one(r.department) as { name_vi: string; name_en: string } | null;
+  const W = [6, 16, 34, 8, 10, 12, 14];
+  // quotation comparison block (template shows suppliers 1–3)
+  const qs = b.quotations.slice(0, 3);
+  const qcols = [0, 1, 2].map((i) => qs[i]);
+  const qw = (100 - 28) / 3;
+  const qrow = (label: string, f: (q: (typeof qs)[number]) => string, opt: { right?: boolean } = {}) => (
+    <Line cells={[{ w: 28, t: label, label: true }, ...qcols.map((q) => ({ w: qw, t: q ? f(q) : "", right: opt.right }))]} />
+  );
+  const selIdx = sel ? b.quotations.indexOf(sel) : -1;
   return (
     <>
-      <View style={{ marginTop: 10 }}>
-        <KV k={L("Tiêu đề", "Title")} v={r.title} />
-        <KV k={L("Người đề nghị", "Requester")} v={`${(one(r.requester) as { full_name: string } | null)?.full_name ?? ""} · ${(one(r.department) as { name_vi: string } | null)?.name_vi ?? ""}`} />
-        <KV k={L("Phân loại", "Classification")} v={CLASS[r.classification]} />
-        <KV k={L("Tuyến duyệt", "Approval route")} v={r.route_code ? ROUTE[r.route_code] : "—"} />
-        <KV k={L("Ngày cần hàng", "Required date")} v={formatDate(pr?.required_delivery_date ?? null, "vi")} />
-        <KV k={L("Nơi nhận hàng", "Delivery location")} v={pr?.delivery_location} />
-        <KV k={L("Mục đích", "Purpose")} v={pr?.purpose} />
+      <FormHeader ctx={ctx} vi="PHIẾU ĐỀ NGHỊ MUA HÀNG HÓA DỊCH VỤ" en="PURCHASE REQUEST FORM" />
+
+      <Text style={g.sec}>1. Thông tin đề nghị / Request details</Text>
+      <View style={g.box}>
+        <Line first cells={[{ w: 20, t: B("Ngày đề nghị:", "Request date"), label: true }, { w: 30, t: formatDate(r.request_date ?? r.created_at, "vi") },
+          { w: 20, t: B("Số ĐNMH:", "Request No.:"), label: true }, { w: 30, t: r.request_no, bold: true }]} />
+        <Line cells={[{ w: 20, t: "Người đề nghị / Requested by:", label: true }, { w: 30, t: requester },
+          { w: 20, t: "Bộ phận / Department:", label: true }, { w: 30, t: dept ? `${dept.name_vi} / ${dept.name_en}` : "" }]} />
+        <Line cells={[{ w: 20, t: B("Ngày cần có hàng:", "Required delivery date"), label: true }, { w: 30, t: formatDate(pr?.required_delivery_date ?? null, "vi") },
+          { w: 20, t: B("Địa điểm nhận hàng:", "Delivery location"), label: true }, { w: 30, t: pr?.delivery_location ?? "" }]} />
+        <Line cells={[{ w: 20, t: "Lý do mua / Reason for purchase:", label: true }, { w: 80, t: [r.title, pr?.purpose].filter(Boolean).join("\n") }]} />
       </View>
-      <Text style={s.h2}>{L("Danh sách hàng hóa", "Items")}</Text>
-      <View style={s.table}>
-        <Cells header widths={W} cells={["#", L("Mã", "Code"), L("Tên hàng", "Item"), L("Quy cách", "Spec."), L("ĐVT", "Unit"), L("SL", "Qty"), L("Đơn giá", "Unit price"), L("Thành tiền", "Amount")]} />
-        {b.items.map((i) => {
-          const qi = sel?.items.find((x) => x.pr_item_id === i.id);
-          return <Cells key={i.id} widths={W} right={[5, 6, 7]} cells={[String(i.line_no), i.item_code ?? "", i.item_name, i.specification ?? "", i.unit, Number(i.quantity).toLocaleString("vi-VN"), vnd(qi?.unit_price ?? i.unit_price), vnd(qi?.subtotal ?? i.subtotal)]} />;
-        })}
+
+      <Text style={g.sec}>2. Chi tiết mua hàng hóa, dịch vụ / Details of Goods and Services Purchased</Text>
+      <View style={g.box}>
+        <HeadRow widths={W} cells={[B("STT", "No"), B("Mã hàng hóa vật tư", "Material Code"), B("Tên hàng hóa vật tư dịch vụ", "Material Description"), B("ĐVT", "Unit"),
+          B("Số lượng", "Quantity"), B("Đơn giá", "Unit price"), B("Thành tiền", "Amount")]} />
+        {b.items.map((i) => (
+          <Line key={i.id} cells={[{ w: W[0], t: String(i.line_no) }, { w: W[1], t: i.item_code ?? "" },
+            { w: W[2], t: [i.item_name, i.specification].filter(Boolean).join(" – ") }, { w: W[3], t: i.unit },
+            { w: W[4], t: Number(i.quantity).toLocaleString("vi-VN"), right: true }, { w: W[5], t: vnd(i.unit_price), right: true }, { w: W[6], t: vnd(i.subtotal), right: true }]} />
+        ))}
+        <Line cells={[{ w: W[0] + W[1] + W[2] + W[3] + W[4] + W[5], t: "Tổng cộng / Total", label: true }, { w: W[6], t: vnd(b.items.reduce((a, i) => a + BigInt(i.subtotal ?? 0), BigInt(0))), right: true, bold: true }]} />
       </View>
-      {sel ? (
-        <View style={{ marginTop: 6, alignSelf: "flex-end", width: "48%" }}>
-          <KV k={L("NCC đề xuất", "Selected supplier")} v={sel.supplier?.name} />
-          <KV k={L("Tiền hàng", "Subtotal")} v={vnd(sel.subtotal)} />
-          <KV k={L("Vận chuyển + khác", "Freight + other")} v={vnd(BigInt(sel.freight_cost) + BigInt(sel.other_cost))} />
-          <KV k={`VAT ${Number(sel.vat_rate)}%`} v={vnd(sel.vat_amount)} />
-          <KV k={L("Tổng thanh toán", "Total payable")} v={`${vnd(sel.total_payable)} VNĐ`} />
-        </View>
-      ) : null}
-      <Text style={{ marginTop: 4 }}>{L("Bằng chữ", "In words")}: <Text style={{ fontStyle: "italic" }}>{vndToVietnameseWords(r.total_amount)}</Text></Text>
-      <Text style={s.muted}>({vndToEnglishWords(r.total_amount)})</Text>
-      {pr?.selection_reason ? <Text style={{ marginTop: 4 }}>{L("Lý do chọn NCC", "Selection reason")}: {pr.selection_reason}</Text> : null}
-      {pr?.quotation_exception ? <Text style={{ marginTop: 4, color: "#B45309" }}>{L("Ngoại lệ thiếu báo giá", "Quotation exception")}: {pr.quotation_exception_reason}</Text> : null}
-      <ApprovalBlock ctx={ctx} />
+
+      <Text style={g.sec}>3. So sánh báo giá / Quotation comparison</Text>
+      <View style={g.box}>
+        <HeadRow widths={[28, qw, qw, qw]} cells={["Tiêu chí / Criteria", B("Nhà cung cấp 1", "Supplier 1"), B("Nhà cung cấp 2", "Supplier 2"), B("Nhà cung cấp 3", "Supplier 3")]} />
+        {qrow(B("Tên nhà cung cấp", "Supplier name"), (q) => q.supplier?.name ?? "")}
+        {qrow(B("Tổng thanh toán (VND)", "Total payable"), (q) => vnd(q.total_payable), { right: true })}
+        {qrow(B("Ngày dự kiến giao", "Expected delivery date"), (q) => q.delivery_lead_time ?? "")}
+        {qrow(B("Ghi chú", "Note"), (q) => [q.payment_terms ? `TT: ${q.payment_terms}` : "", q.notes ?? ""].filter(Boolean).join("\n"))}
+        <Line cells={[{ w: 100, t: "So sánh tối thiểu 2 báo giá dưới 50 triệu hoặc 3 báo giá từ 50 triệu.\nCompare at least 2 quotes below VND 50m or 3 quotes from VND 50m.", italic: true }]} />
+        <Line cells={[{ w: 28, t: B("Nhà cung cấp đề xuất", "Recommended supplier"), label: true },
+          { w: 72, t: sel ? `Nhà cung cấp ${selIdx + 1} / Supplier ${selIdx + 1}: ${sel.supplier?.name ?? ""}` : "" }]} />
+        <Line cells={[{ w: 28, t: "Lý do lựa chọn / Reason for selection", label: true }, { w: 72, t: pr?.selection_reason ?? "" }]} />
+        <Line cells={[{ w: 28, t: "Tổng tiền báo giá / Proposed total", label: true }, { w: 72, t: sel ? `${vnd(sel.total_payable)} VNĐ` : "", bold: true }]} />
+        <Line cells={[{ w: 28, t: B("Bằng chữ", "In words"), label: true }, { w: 72, t: `${vndToVietnameseWords(r.total_amount)}\n(${vndToEnglishWords(r.total_amount)})`, italic: true }]} />
+        {b.quotations.length > 3 ? <Line cells={[{ w: 100, t: L(`Còn ${b.quotations.length - 3} báo giá khác: xem bảng so sánh báo giá đầy đủ.`, `${b.quotations.length - 3} more quotation(s): see the full comparison.`) }]} /> : null}
+        {pr?.quotation_exception ? <Line cells={[{ w: 28, t: L("Ngoại lệ thiếu báo giá", "Quotation exception"), label: true }, { w: 72, t: pr.quotation_exception_reason ?? "" }]} /> : null}
+      </View>
+
+      <Text style={g.sec}>4. Ký xác nhận, phê duyệt và hậu kiểm / Signature, approval and post-review</Text>
+      <View style={g.box}>
+        <Line first cells={[{ w: 28, t: B("Phân loại hàng hóa dịch vụ", "Classification of Goods and Services"), label: true }, { w: 72, t: CLS_FORM[r.classification] ?? r.classification }]} />
+        <Line cells={[{ w: 28, t: B("Luồng phê duyệt", "Approval workflow"), label: true }, { w: 72, t: r.route_code ?? "", bold: true }]} />
+      </View>
+      <SignOff ctx={ctx} />
     </>
   );
 }
@@ -179,31 +273,47 @@ function PurchaseForm({ ctx }: { ctx: PdfContext }) {
 function PaymentForm({ ctx }: { ctx: PdfContext }) {
   const b = ctx.b; const r = b.req; const p = b.payment as Record<string, string | null> | null;
   const related = one(p?.related as never) as { request_no: string } | null;
-  const W = [6, 54, 20, 20];
+  const requester = (one(r.requester) as { full_name: string } | null)?.full_name ?? "";
+  const dept = one(r.department) as { name_vi: string; name_en: string } | null;
+  const W = [8, 52, 20, 20];
+  const docs = b.documents.filter((d) => !d.is_removed).flatMap((d) => d.versions.filter((v) => v.status === "active").map((v) => v.original_filename));
+  const method = p?.payment_method === "cash" ? "Tiền mặt / Cash" : "Chuyển khoản / Bank transfer";
   return (
     <>
-      <View style={{ marginTop: 10 }}>
-        <KV k={L("Tiêu đề", "Title")} v={r.title} />
-        <KV k={L("Người đề nghị", "Requester")} v={`${(one(r.requester) as { full_name: string } | null)?.full_name ?? ""} · ${(one(r.department) as { name_vi: string } | null)?.name_vi ?? ""}`} />
-        <KV k={L("Loại thanh toán", "Payment type")} v={p?.payment_type === "advance" ? "Tạm ứng / Advance" : "Thanh toán thường / Regular"} />
-        <KV k={L("Tuyến duyệt", "Approval route")} v={r.route_code ? ROUTE[r.route_code] : "—"} />
-        <KV k={L("ĐNMH liên quan", "Related purchase request")} v={related?.request_no} />
-        <KV k={L("Số PO / GRN", "PO / GRN")} v={[p?.po_reference, p?.grn_reference].filter(Boolean).join(" / ")} />
-        <KV k={L("Hóa đơn", "Invoice")} v={[p?.invoice_no, formatDate(p?.invoice_date ?? null, "vi")].filter((x) => x && x !== "—").join(" · ")} />
-        <KV k={L("Hạn thanh toán", "Due date")} v={formatDate(p?.payment_due_date ?? null, "vi")} />
-        <KV k={L("Nội dung", "Purpose")} v={p?.payment_purpose} />
-        <KV k={L("Thụ hưởng", "Beneficiary")} v={p?.beneficiary_name} />
-        <KV k={L("Hình thức / TK", "Method / Account")} v={[p?.payment_method === "cash" ? "Tiền mặt / Cash" : "Chuyển khoản / Bank transfer", p?.bank_account_no, p?.bank_name].filter(Boolean).join(" · ")} />
+      <FormHeader ctx={ctx} vi="ĐỀ NGHỊ THANH TOÁN" en="PAYMENT REQUEST FORM" />
+
+      <Text style={g.sec}>1. Thông tin đề nghị / Request details</Text>
+      <View style={g.box}>
+        <Line first cells={[{ w: 20, t: "Người đề nghị / Requested by:", label: true }, { w: 30, t: requester },
+          { w: 20, t: B("Số ĐNTT:", "Request No.:"), label: true }, { w: 30, t: r.request_no, bold: true }]} />
+        <Line cells={[{ w: 20, t: "Ngày đề nghị / Request date:", label: true }, { w: 30, t: formatDate(r.request_date ?? r.created_at, "vi") },
+          { w: 20, t: "Bộ phận / Department:", label: true }, { w: 30, t: dept ? `${dept.name_vi} / ${dept.name_en}` : "" }]} />
+        <Line cells={[{ w: 20, t: "Số đơn đặt hàng / PO No.:", label: true },
+          { w: 80, t: [p?.po_reference, related ? `ĐNMH: ${related.request_no}` : "", p?.invoice_no ? `HĐ / Invoice: ${p.invoice_no}${p?.invoice_date ? ` (${formatDate(p.invoice_date, "vi")})` : ""}` : ""].filter(Boolean).join(" · ") }]} />
+        <Line cells={[{ w: 20, t: B("Lý do thanh toán /", "Payment purpose:"), label: true },
+          { w: 80, t: [r.title, p?.payment_purpose, p?.payment_type === "advance" ? "Tạm ứng / Advance" : ""].filter(Boolean).join("\n") }]} />
       </View>
-      <Text style={s.h2}>{L("Chi tiết thanh toán", "Payment lines")}</Text>
-      <View style={s.table}>
-        <Cells header widths={W} cells={["#", L("Diễn giải", "Description"), L("Số tiền", "Amount"), L("Ghi chú", "Notes")]} />
-        {b.paymentItems.map((i) => <Cells key={i.id} widths={W} right={[2]} cells={[String(i.line_no), i.description, vnd(i.amount), i.notes ?? ""]} />)}
-        <Cells widths={W} right={[2]} cells={["", L("Tổng cộng", "Total"), vnd(r.total_amount), ""]} />
+
+      <Text style={g.sec}>2. Chi tiết thanh toán / Payment details</Text>
+      <View style={g.box}>
+        <HeadRow widths={W} cells={[B("STT", "No."), B("Tên hàng hóa dịch vụ", "Item description"), B("Số tiền", "Amount (VND)"), B("Ghi chú", "Notes")]} />
+        {b.paymentItems.map((i) => (
+          <Line key={i.id} cells={[{ w: W[0], t: String(i.line_no) }, { w: W[1], t: i.description }, { w: W[2], t: vnd(i.amount), right: true }, { w: W[3], t: i.notes ?? "" }]} />
+        ))}
+        <Line cells={[{ w: W[0] + W[1], t: "Tổng tiền bằng số / Total amount in figures", label: true }, { w: W[2], t: vnd(r.total_amount), right: true, bold: true }, { w: W[3], t: "" }]} />
+        <Line cells={[{ w: 25, t: B("Tổng tiền bằng chữ:", "Total amount in words"), label: true }, { w: 75, t: `${vndToVietnameseWords(r.total_amount)}\n(${vndToEnglishWords(r.total_amount)})`, italic: true }]} />
+        <Line cells={[{ w: 25, t: B("Chứng từ kèm theo:", "Supporting documents"), label: true }, { w: 75, t: docs.length ? docs.join("; ") : "" }]} />
+        <Line cells={[{ w: 25, t: B("Hình thức thanh toán:", "Payment method"), label: true },
+          { w: 75, t: [method, p?.beneficiary_name, p?.bank_account_no, p?.bank_name, p?.payment_due_date ? `Hạn / Due: ${formatDate(p.payment_due_date, "vi")}` : ""].filter(Boolean).join(" · ") }]} />
       </View>
-      <Text style={{ marginTop: 4 }}>{L("Bằng chữ", "In words")}: <Text style={{ fontStyle: "italic" }}>{vndToVietnameseWords(r.total_amount)}</Text></Text>
-      <Text style={s.muted}>({vndToEnglishWords(r.total_amount)})</Text>
-      <ApprovalBlock ctx={ctx} />
+
+      <Text style={g.sec}>3. Phê duyệt và hậu kiểm / Approval and post-review</Text>
+      <View style={g.box}>
+        <Line first cells={[{ w: 28, t: B("Phân loại hàng hóa dịch vụ", "Classification of Goods and Services"), label: true }, { w: 72, t: CLS_FORM[r.classification] ?? r.classification }]} />
+        <Line cells={[{ w: 28, t: B("Số tiền đề nghị", "Requested amount"), label: true }, { w: 72, t: `${vnd(r.total_amount)} VNĐ`, bold: true }]} />
+        <Line cells={[{ w: 28, t: B("Luồng phê duyệt", "Approval workflow"), label: true }, { w: 72, t: r.route_code ?? "", bold: true }]} />
+      </View>
+      <SignOff ctx={ctx} />
     </>
   );
 }
@@ -266,8 +376,8 @@ export function RequestPdf({ ctx, kind }: { ctx: PdfContext; kind: PdfKind }) {
       {pages.map((k) => (
         <Page key={k} size="A4" orientation={k === "comparison" && ctx.b.quotations.length > 3 ? "landscape" : "portrait"} style={s.page}>
           <Watermark ctx={ctx} />
-          <Header ctx={ctx} titleVi={k === "comparison" ? "BẢNG SO SÁNH BÁO GIÁ" : k === "history" ? "LỊCH SỬ PHÊ DUYỆT" : title[0]}
-            titleEn={k === "comparison" ? "QUOTATION COMPARISON" : k === "history" ? "APPROVAL HISTORY" : title[1]} />
+          {k === "form" ? <FormMeta ctx={ctx} /> : <Header ctx={ctx} titleVi={k === "comparison" ? "BẢNG SO SÁNH BÁO GIÁ" : k === "history" ? "LỊCH SỬ PHÊ DUYỆT" : title[0]}
+            titleEn={k === "comparison" ? "QUOTATION COMPARISON" : k === "history" ? "APPROVAL HISTORY" : title[1]} />}
           {k === "form" ? (isPurchase ? <PurchaseForm ctx={ctx} /> : <PaymentForm ctx={ctx} />) : k === "comparison" ? <Comparison ctx={ctx} /> : <History ctx={ctx} />}
           <Footer ctx={ctx} />
         </Page>

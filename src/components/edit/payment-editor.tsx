@@ -80,7 +80,7 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <Card>
         <CardHeader><CardTitle>{t("general")}</CardTitle><SaveIndicator state={auto.state} savedAt={auto.savedAt} error={auto.error} /></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -92,11 +92,7 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
               {departments.map((d) => <option key={d.id} value={d.id}>{locale === "vi" ? d.name_vi : d.name_en}</option>)}
             </NativeSelect>
           </Field>
-          <Field label={t("classification")} htmlFor="p-cls" hint={t("classificationHint")}>
-            <NativeSelect id="p-cls" value={v.classification} disabled={!can("classification")} onChange={(e) => { set("classification", e.target.value); bus.emit({ classification: e.target.value }); }}>
-              {CLASSES.map((c) => <option key={c} value={c}>{tcl(c)}</option>)}
-            </NativeSelect>
-          </Field>
+          {input("po_reference", t("poReference"), { maxLength: 100 })}
           <Field label={t("relatedPurchase")} htmlFor="p-rel" className="sm:col-span-2">
             <NativeSelect id="p-rel" value={v.related_purchase_request_id} disabled={!can("related_purchase_request_id")} onChange={(e) => {
               const pr = purchases.find((p) => p.id === e.target.value);
@@ -107,55 +103,30 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
               {purchases.map((p) => <option key={p.id} value={p.id}>{p.request_no} · {p.title}</option>)}
             </NativeSelect>
           </Field>
+          <Field label={t("paymentPurpose")} htmlFor="p-purpose" className="sm:col-span-2">
+            <Textarea id="p-purpose" value={v.payment_purpose} maxLength={2000} disabled={!can("payment_purpose")} onChange={(e) => set("payment_purpose", e.target.value)} />
+          </Field>
           <Field label={t("paymentType")} htmlFor="p-type">
             <NativeSelect id="p-type" value={v.payment_type} disabled={!can("payment_type")} onChange={(e) => set("payment_type", e.target.value as PaymentInput["payment_type"])}>
               <option value="regular">{tpt("regular")}</option><option value="advance">{tpt("advance")}</option>
             </NativeSelect>
           </Field>
-          {input("payment_due_date", t("dueDate"), { type: "date" })}
+          {input("grn_reference", t("grnReference"), { maxLength: 100 })}
           {input("invoice_no", t("invoiceNo"), { maxLength: 100 })}
           {input("invoice_date", t("invoiceDate"), { type: "date" })}
-          {input("po_reference", t("poReference"), { maxLength: 100 })}
-          {input("grn_reference", t("grnReference"), { maxLength: 100 })}
-          <Field label={t("paymentPurpose")} htmlFor="p-purpose" className="sm:col-span-2">
-            <Textarea id="p-purpose" value={v.payment_purpose} maxLength={2000} disabled={!can("payment_purpose")} onChange={(e) => set("payment_purpose", e.target.value)} />
-          </Field>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>{t("beneficiary")}</CardTitle></CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("supplier")} htmlFor="p-sup">
-            <NativeSelect id="p-sup" value={v.supplier_id} disabled={!can("supplier_id")} onChange={(e) => {
-              const s = suppliers.find((x) => x.id === e.target.value);
-              setV((c) => ({ ...c, supplier_id: e.target.value,
-                ...(s && !c.beneficiary_name && can("beneficiary_name") ? { beneficiary_name: s.name } : {}),
-                ...(s?.bank_account_no && !c.bank_account_no && can("bank_account_no") ? { bank_account_no: s.bank_account_no } : {}),
-                ...(s?.bank_name && !c.bank_name && can("bank_name") ? { bank_name: s.bank_name } : {}) }));
-            }}>
-              <option value="">{t("selectSupplier")}</option>
-              {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </NativeSelect>
-          </Field>
-          <Field label={t("paymentMethod")} htmlFor="p-method">
-            <NativeSelect id="p-method" value={v.payment_method} disabled={!can("payment_method")} onChange={(e) => set("payment_method", e.target.value as PaymentInput["payment_method"])}>
-              <option value="bank_transfer">{tpm("bank_transfer")}</option><option value="cash">{tpm("cash")}</option>
-            </NativeSelect>
-          </Field>
-          {input("beneficiary_name", t("beneficiary"), { maxLength: 300 })}
-          {input("bank_account_no", t("bankAccount"), { maxLength: 50 })}
-          {input("bank_name", t("bankName"), { maxLength: 200 })}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader><CardTitle>{t("paymentItems")}</CardTitle><span className="text-sm">{tc("total")}: <Money value={total.toString()} className="font-semibold" /></span></CardHeader>
+        <CardHeader><CardTitle>{t("paymentItems")}</CardTitle></CardHeader>
         <CardContent>
           {!can("items") ? <Alert tone="info" className="mb-3">{t("readOnly")}</Alert> : null}
-          <div className="flex flex-col gap-2">
+          <div className="hidden grid-cols-[2.5rem_1fr_10rem_1fr_2.5rem] gap-2 border-b border-border pb-1 text-xs font-medium text-muted-foreground sm:grid">
+            <span>STT</span><span>{t("description")}</span><span className="text-right">{tc("amount")} (VND)</span><span>{tc("notes")}</span><span />
+          </div>
+          <div className="mt-2 flex flex-col gap-2">
             {v.items.map((i, idx) => (
-              <div key={i.key} className="grid grid-cols-[2rem_1fr_10rem_2.5rem] items-start gap-2 sm:grid-cols-[2rem_1fr_10rem_1fr_2.5rem]">
+              <div key={i.key} className="grid grid-cols-[2.5rem_1fr_10rem_2.5rem] items-start gap-2 sm:grid-cols-[2.5rem_1fr_10rem_1fr_2.5rem]">
                 <span className="pt-2 text-sm text-muted-foreground">{idx + 1}</span>
                 <Input aria-label={t("description")} placeholder={t("description")} value={i.description} maxLength={500} disabled={!can("items")} onChange={(e) => setItem(i.key, { description: e.target.value })} />
                 <Input aria-label={tc("amount")} inputMode="numeric" className="text-right" value={i.amount} disabled={!can("items")} onChange={(e) => setItem(i.key, { amount: digits(e.target.value) })} />
@@ -165,9 +136,54 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
             ))}
           </div>
           {can("items") ? <Button className="mt-3" variant="outline" size="sm" onClick={() => set("items", [...v.items, { key: newKey(), description: "", amount: "0", notes: "" }])}><Plus />{t("addItem")}</Button> : null}
-          <p className="mt-3 text-sm"><span className="text-muted-foreground">{t("amountWords")}: </span><span className="italic">{words}</span></p>
+          <dl className="mt-4 grid gap-2 border-t border-border pt-3 text-sm sm:grid-cols-[14rem_1fr]">
+            <dt className="text-muted-foreground">{t("totalFigures")}</dt><dd><Money value={total.toString()} className="font-semibold" /></dd>
+            <dt className="text-muted-foreground">{t("amountWords")}</dt><dd className="italic">{words}</dd>
+          </dl>
+          <p className="mt-2 text-xs text-muted-foreground">{t("supportingDocsHint")}</p>
+
+          <h3 className="mt-5 mb-2 text-sm font-semibold">{t("paymentMethodSection")}</h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("paymentMethod")} htmlFor="p-method">
+              <NativeSelect id="p-method" value={v.payment_method} disabled={!can("payment_method")} onChange={(e) => set("payment_method", e.target.value as PaymentInput["payment_method"])}>
+                <option value="bank_transfer">{tpm("bank_transfer")}</option><option value="cash">{tpm("cash")}</option>
+              </NativeSelect>
+            </Field>
+            {input("payment_due_date", t("dueDate"), { type: "date" })}
+            <Field label={t("supplier")} htmlFor="p-sup">
+              <NativeSelect id="p-sup" value={v.supplier_id} disabled={!can("supplier_id")} onChange={(e) => {
+                const s = suppliers.find((x) => x.id === e.target.value);
+                setV((c) => ({ ...c, supplier_id: e.target.value,
+                  ...(s && !c.beneficiary_name && can("beneficiary_name") ? { beneficiary_name: s.name } : {}),
+                  ...(s?.bank_account_no && !c.bank_account_no && can("bank_account_no") ? { bank_account_no: s.bank_account_no } : {}),
+                  ...(s?.bank_name && !c.bank_name && can("bank_name") ? { bank_name: s.bank_name } : {}) }));
+              }}>
+                <option value="">{t("selectSupplier")}</option>
+                {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </NativeSelect>
+            </Field>
+            {input("beneficiary_name", t("beneficiary"), { maxLength: 300 })}
+            {input("bank_account_no", t("bankAccount"), { maxLength: 50 })}
+            {input("bank_name", t("bankName"), { maxLength: 200 })}
+          </div>
         </CardContent>
       </Card>
-    </div>
+
+      <Card>
+        <CardHeader><CardTitle>{t("approvalSection_payment")}</CardTitle></CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("classification")} htmlFor="p-cls" hint={t("classificationHint")}>
+            <NativeSelect id="p-cls" value={v.classification} disabled={!can("classification")} onChange={(e) => { set("classification", e.target.value); bus.emit({ classification: e.target.value }); }}>
+              {CLASSES.map((c) => <option key={c} value={c}>{tcl(c)}</option>)}
+            </NativeSelect>
+          </Field>
+          <div className="text-sm">
+            <p className="text-muted-foreground">{tc("amount")}</p>
+            <Money value={total.toString()} className="font-semibold" />
+            <p className="mt-2 text-muted-foreground">{t("routeHint")}</p>
+          </div>
+        </CardContent>
+      </Card>
+    </>
   );
 }
