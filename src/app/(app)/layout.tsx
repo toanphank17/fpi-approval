@@ -8,7 +8,6 @@ import { Header } from "@/components/shell/header";
 import { createClient } from "@/lib/supabase/server";
 import { isDemoMode } from "@/lib/env";
 import { Card } from "@/components/ui/card";
-import { ChangePasswordForm } from "./account/form";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
@@ -33,10 +32,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <Card className="p-5">
                 <h1 className="text-lg font-semibold">{ta("pendingTitle")}</h1>
                 <p className="mt-2 text-sm text-muted-foreground">{ta("pendingBody")}</p>
-              </Card>
-              <Card className="p-5">
-                <h2 className="text-base font-semibold">{ta("changePassword")}</h2>
-                <ChangePasswordForm />
               </Card>
             </div>
           ) : children}

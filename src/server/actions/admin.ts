@@ -63,7 +63,7 @@ export async function inviteUserAction(input: z.input<typeof inviteSchema>): Pro
   if (!p.success) return bad(p.error.issues[0]?.path.join("."));
   const d = p.data;
   const admin = createAdminClient();
-  const redirectTo = `${env().APP_BASE_URL}/auth/callback`;
+  const redirectTo = `${env().APP_BASE_URL}/auth/callback?next=/auth/set-password`;
   const { data, error } = await admin.auth.admin.inviteUserByEmail(d.email, { redirectTo, data: { full_name: d.full_name } });
   if (error || !data.user) return { ok: false, error: { code: /already/i.test(error?.message ?? "") ? "USER_EXISTS" : "INVITE_FAILED" } };
   const userId = data.user.id;

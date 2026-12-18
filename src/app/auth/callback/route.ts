@@ -14,10 +14,10 @@ export async function GET(request: NextRequest) {
   else if (code) ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
   // `next` is only honoured as a same-site relative path (no open redirect)
   const next = url.searchParams.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/auth/set-password";
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/dashboard";
   const dest = type === "recovery" || type === "invite" ? "/auth/set-password" : safeNext;
   // Supabase only appends `code` after it has verified the e-mail link. When the code cannot be exchanged here
   // (link opened in another browser or device than the one that signed up), the address is still confirmed.
-  const fallback = code && !tokenHash && safeNext !== "/auth/set-password" && !url.searchParams.get("error") ? "/login?verified=1" : "/login?error=link";
+  const fallback = code && !tokenHash && next !== "/auth/set-password" && !url.searchParams.get("error") ? "/login?verified=1" : "/login?error=link";
   return NextResponse.redirect(new URL(ok ? dest : fallback, url.origin));
 }
