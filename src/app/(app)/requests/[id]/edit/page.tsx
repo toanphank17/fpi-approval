@@ -1,0 +1,115 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowLeft } from "lucide-react";
+import { requireSession } from "@/server/session";
+import { getRequestBundle } from "@/server/request-bundle";
+import { getRefData, pick, one } from "@/server/queries";
+import { createClient } from "@/lib/supabase/server";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert } from "@/components/ui/misc";
+import { buttonVariants } from "@/components/ui/button";
+import { StatusBadge, TypeBadge } from "@/components/requests/badges";
+import { DocumentsPanel } from "@/components/detail/documents-panel";
+import { EditorBusProvider } from "@/components/edit/editor-bus";
+import { PurchaseEditor } from "@/components/edit/purchase-editor";
+import { PaymentEditor } from "@/components/edit/payment-editor";
+import { QuotationsEditor } from "@/components/edit/quotations-editor";
+import { EditSubmit } from "@/components/edit/edit-submit";
+
+export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const session = await requireSession();
+  const b = await getRequestBundle(id);
+  if (!b) notFound();
+  if (!b.ctx || (b.ctx.fields.length === 0 && !b.ctx.can_upload)) redirect(`/requests/${id}`);
+  const locale = await getLocale();
+  const t = await getTranslations("form");
+  const td = await getTranslations("detail");
+  const ref = await getRefData();
+  const supabase = await createClient();
+  const r = b.req;
+  const { company_id: companyId, department_id: deptId } = r as unknown as { company_id: string; department_id: string };
+  const isPurchase = r.request_type === "purchase";
+  const isRequester = b.ctx.party === "requester";
+
+  const [{ data: suppliers }, { data: purchases }, { data: settings }] = await Promise.all([
+    supabase.from("suppliers").select("id, name, bank_account_no, bank_name").eq("company_id", companyId).eq("is_active", true).order("name"),
+    isPurchase ? Promise.resolve({ data: [] }) : supabase.from("requests").select("id, request_no, title, total_amount, classification")
+      .eq("request_type", "purchase").eq("company_id", companyId).in("status", ["approved", "in_execution", "completed"]).order("created_at", { ascending: false }).limit(200),
+    supabase.from("system_settings").select("key, value").in("key", ["routine_threshold_vnd", "min_quotations_below", "min_quotations_at_or_above"]),
+  ]);
+  const setting = (k: string, d: number) => Number((settings ?? []).find((s) => s.key === k)?.value ?? d);
+  const memberDepts = new Set(session.memberships.filter((m) => m.companyId === companyId).map((m) => m.departmentId));
+  const departments = ref.departments.filter((d) => d.company_id === companyId && (memberDepts.has(d.id) || d.id === deptId));
+  const company = ref.companies.find((c) => c.id === companyId);
+
+  const pr = b.purchase as Record<string, string | boolean | null> | null;
+  const pay = b.payment as Record<string, string | null> | null;
+
+  return (
+    <EditorBusProvider initialClassification={r.classification} initialLock={r.lock_version}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <Link href={`/requests/${id}`} className="mb-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"><ArrowLeft className="size-3" />{t("backToDetail")}</Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <TypeBadge type={r.request_type} /><StatusBadge status={r.status} />
+            <h1 className="text-xl font-semibold tracking-tight">{t("editTitle", { no: r.request_no })}</h1>
+          </div>
+          <p className="text-sm text-muted-foreground">{pick(one(r.company), locale)} · {td("revisionN", { n: r.current_revision })}</p>
+        </div>
+      </div>
+      {r.status === "returned" && isRequester ? <Alert tone="warning" className="mb-3">{td("returnedNotice")}</Alert> : null}
+      {!isRequester ? <Alert tone="info" className="mb-3">{td("assigneeEditNotice")}</Alert> : null}
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {isPurchase ? (
+            <>
+              <PurchaseEditor requestId={id} lockVersion={r.lock_version} editable={b.ctx.fields} departments={departments}
+                initial={{
+                  title: r.title, department_id: deptId, classification: r.classification,
+                  required_delivery_date: (pr?.required_delivery_date as string) ?? "", delivery_location: (pr?.delivery_location as string) ?? "", purpose: (pr?.purpose as string) ?? "",
+                  items: b.items.map((i) => ({ id: i.id, key: i.id, item_code: i.item_code ?? "", item_name: i.item_name, specification: i.specification ?? "", unit: i.unit,
+                    quantity: String(Number(i.quantity)), unit_price: String(Number(i.unit_price)), notes: i.notes ?? "" })),
+                }} />
+              <QuotationsEditor requestId={id} companyId={companyId} items={b.items} quotations={b.quotations} suppliers={(suppliers ?? []).map((s) => ({ id: s.id, name: s.name }))}
+                selectedId={(pr?.selected_quotation_id as string) ?? null} selectionReason={(pr?.selection_reason as string) ?? ""} confirmedAt={(pr?.quotation_confirmed_at as string) ?? null}
+                exception={!!pr?.quotation_exception} exceptionReason={(pr?.quotation_exception_reason as string) ?? ""} exceptionAllowed={!!company?.quotation_exception_enabled}
+                canEdit={b.ctx.fields.includes("quotations") && isRequester} canException={b.ctx.fields.includes("quotation_exception") && isRequester}
+                threshold={String(setting("routine_threshold_vnd", 50000000))} minBelow={setting("min_quotations_below", 2)} minAtOrAbove={setting("min_quotations_at_or_above", 3)} />
+            </>
+          ) : (
+            <PaymentEditor requestId={id} lockVersion={r.lock_version} editable={b.ctx.fields} departments={departments}
+              suppliers={suppliers ?? []} purchases={(purchases ?? []) as { id: string; request_no: string; title: string; total_amount: string; classification: string }[]}
+              initial={{
+                title: r.title, department_id: deptId, classification: r.classification,
+                related_purchase_request_id: pay?.related_purchase_request_id ?? "", po_reference: pay?.po_reference ?? "", grn_reference: pay?.grn_reference ?? "",
+                invoice_no: pay?.invoice_no ?? "", invoice_date: pay?.invoice_date ?? "", payment_purpose: pay?.payment_purpose ?? "",
+                payment_type: (pay?.payment_type as "regular") ?? "regular", payment_due_date: pay?.payment_due_date ?? "",
+                payment_method: (pay?.payment_method as "bank_transfer") ?? "bank_transfer", beneficiary_name: pay?.beneficiary_name ?? "",
+                bank_account_no: pay?.bank_account_no ?? "", bank_name: pay?.bank_name ?? "", supplier_id: pay?.supplier_id ?? "",
+                items: b.paymentItems.map((i) => ({ id: i.id, key: i.id, description: i.description, amount: String(Number(i.amount)), notes: i.notes ?? "" })),
+              }} />
+          )}
+          <Card>
+            <CardHeader><CardTitle>{td("documents")}</CardTitle></CardHeader>
+            <CardContent>
+              <DocumentsPanel requestId={id} documents={b.documents} categories={ref.categories} canUpload={b.ctx.can_upload} canReplace={b.ctx.can_replace} />
+            </CardContent>
+          </Card>
+        </div>
+        <aside className="flex flex-col gap-4">
+          <Card className="lg:sticky lg:top-20">
+            <CardContent>
+              <EditSubmit requestId={id} resubmit={r.status === "returned"} errors={isRequester ? b.submission?.errors ?? [] : []} route={b.submission?.route ?? r.route_code}
+                canSubmit={isRequester} />
+              {!isRequester ? <Link className={buttonVariants({ variant: "outline", className: "mt-3 w-full" })} href={`/requests/${id}`}>{td("backToDecision")}</Link> : null}
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+    </EditorBusProvider>
+  );
+}

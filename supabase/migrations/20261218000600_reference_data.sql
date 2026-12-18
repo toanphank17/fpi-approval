@@ -4,7 +4,7 @@
 insert into public.companies(code, name_vi, name_en, company_type) values
   ('FPI', 'Công ty FPI', 'FPI Company', 'parent');
 insert into public.companies(code, name_vi, name_en, company_type, parent_company_id)
-  select 'DAI_PHAT', 'Công ty Đại Phát', 'Đại Phát Company', 'subsidiary', id from public.companies where code = 'FPI';
+  select 'DAI_PHAT', 'Công ty Trách nhiệm hữu hạn Sản xuất Thương mại Quốc tế Đại Phát', 'Dai Phat International Trade Production Co., Ltd', 'subsidiary', id from public.companies where code = 'FPI';
 
 insert into public.roles(code, name_vi, name_en, is_administrative) values
   ('super_admin', 'Quản trị hệ thống cấp cao', 'Super Admin', true),

@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FPI Approval System
 
-## Getting Started
+Web application for online approval of **purchase requests (ĐNMH)** and **payment requests (ĐNTT)** at FPI and its
+subsidiary factory Đại Phát. It replaces paper forms, wet signatures and e-mail "OK/NG" replies with a configurable,
+auditable workflow. Approved forms can be printed as bilingual A4 PDFs carrying a QR verification code.
 
-First, run the development server:
+> Online approvals are recorded in the system. They are **not** certificate-based digital signatures.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Web | Next.js 16 (App Router, Server Actions, `proxy.ts`), React 19, TypeScript strict |
+| UI | Tailwind CSS v4, shadcn-style components on Radix, Lucide icons, Recharts, Sonner |
+| i18n | next-intl (Vietnamese default, English), cookie based – no locale in URLs |
+| Data | Supabase: Postgres (workflow engine in SQL), Auth, Storage (private bucket), Row Level Security |
+| Validation | Zod on every server action; the database re-validates everything |
+| Email | Transactional outbox in Postgres → mock / Resend / SMTP (nodemailer) |
+| PDF | @react-pdf/renderer with embedded Inter (Vietnamese glyphs), `qrcode` |
+| Tests | Vitest (unit + database integration against local Supabase), Playwright E2E |
+| Hosting | Vercel (app + cron) + Supabase (managed) |
+
+## Quick start (local)
+
+Requirements: Node 20+, Docker, the Supabase CLI (`npx supabase`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local          # then paste the keys printed by the next command
+npm run db:start                    # local Supabase (Postgres, Auth, Storage, Mailpit)
+npm run db:reset                    # migrations + demo seed + demo attachments
+npm run dev                         # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Demo accounts (local/demo only, password `Demo@123456`, all on the reserved `@fpi-demo.test` domain):
+`requester`, `pm`, `deputy`, `accountant`, `fm`, `dpdirector`, `fpiteam`, `fpidirector`, `storekeeper`, `qc`, `viewer`,
+`auditor`, `admin`, `superadmin` – e.g. `fm@fpi-demo.test`. With `DEMO_MODE=true` (ignored in production builds)
+the login page shows one-click shortcuts that simply fill the normal sign-in form.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run dev` / `build` / `start` | Next.js |
+| `npm run typecheck`, `npm run lint` | TypeScript and ESLint |
+| `npm test` | Unit tests (money, VND words, routing preview) |
+| `npm run test:integration` | 21 database tests (routing, RLS, concurrency, invalidation, audit…) – run `npm run db:reset` first |
+| `npm run e2e` | Playwright (login redirect, email link, approval, PDF watermark/QR, autosave, mobile) – reset first |
+| `npm run db:reset` | Recreate the local database with demo data |
 
-## Learn More
+## Documentation
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – modules, request lifecycle, workflow engine, files, email, PDF
+- [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md) – routing, quotation rule, return/resubmission, **conflicts and assumptions**
+- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) – tables, invariants, functions
+- [docs/SECURITY.md](docs/SECURITY.md) – auth, RLS, secrets, threat model
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) – Supabase + Vercel + email set-up, backups
+- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) – phases and status
+- `docs/reference/` – SOP-PUR-01, SOP-PAY-01 and the ĐNMH/ĐNTT Excel forms the rules were derived from

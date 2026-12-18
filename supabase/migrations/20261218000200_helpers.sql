@@ -109,9 +109,11 @@ declare r record; v_uid uuid := p_user;
 begin
   if v_uid is null then return false; end if;
   if not exists (select 1 from public.profiles where id = v_uid and is_active) then return false; end if;
-  select id, company_id, department_id, requester_id into r from public.requests where id = p_request;
+  select id, company_id, department_id, requester_id, status, submitted_at into r from public.requests where id = p_request;
   if not found then return false; end if;
   if r.requester_id = v_uid then return true; end if;
+  -- a draft that was never submitted is private to its requester
+  if r.status = 'draft' and r.submitted_at is null then return false; end if;
   if app.has_permission_for(v_uid, 'request.view_all') then return true; end if;
   if app.has_permission_for(v_uid, 'request.view_company', r.company_id, r.department_id) then return true; end if;
   -- participants: anyone who acted on, or is eligible for, a task of this request

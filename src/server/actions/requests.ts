@@ -1,0 +1,229 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { processEmailBatch } from "@/server/email/worker";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { parseDbError, type ActionResult } from "@/lib/errors";
+
+const uuid = z.string().uuid();
+const money = z.union([z.string(), z.number()]).transform(String).refine((s) => /^\d{1,15}(\.\d{1,2})?$/.test(s), "invalidNumber");
+const qty = z.union([z.string(), z.number()]).transform(String).refine((s) => /^\d{1,12}(\.\d{1,3})?$/.test(s) && Number(s) > 0, "positive");
+const text = (max: number) => z.string().trim().max(max);
+const optDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")).optional();
+const classification = z.enum(["steel", "carton", "subcontract_sewing", "other"]);
+
+const NOTIFYING = new Set(["submit_request", "act_on_task", "add_comment", "record_payment", "confirm_payment", "complete_post_review", "record_purchase_execution"]);
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<ActionResult<T>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) return { ok: false, error: parseDbError(error) };
+  // Deliver queued notification emails right after the response (the cron job is the safety net).
+  if (NOTIFYING.has(fn)) after(() => processEmailBatch(25).catch((e) => console.error("[email] batch failed", e)));
+  return { ok: true, data: data as T };
+}
+
+const bad = (detail?: string): ActionResult<never> => ({ ok: false, error: { code: "INVALID_ACTION", detail } });
+
+// ---------------------------------------------------------------------------
+const createSchema = z.object({ type: z.enum(["purchase", "payment"]), company: uuid, department: uuid, title: text(200).min(3), classification });
+
+export async function createRequestAction(_prev: ActionResult<string> | undefined, formData: FormData): Promise<ActionResult<string>> {
+  const p = createSchema.safeParse(Object.fromEntries(formData));
+  if (!p.success) return { ok: false, error: { code: "VALIDATION_FAILED", detail: "TITLE_REQUIRED" } };
+  const r = await rpc<string>("create_request", { p_type: p.data.type, p_company: p.data.company, p_department: p.data.department, p_title: p.data.title, p_classification: p.data.classification });
+  if (!r.ok) return r;
+  redirect(`/requests/${r.data}/edit`);
+}
+
+/** Form-action variant (errors surface via the error boundary). */
+export async function duplicateFormAction(requestId: string): Promise<void> {
+  const r = await duplicateAction(requestId);
+  if (r && !r.ok) throw new Error(r.error.code);
+}
+
+// ---------------------------------------------------------------------------
+const purchaseItem = z.object({
+  id: uuid.optional().or(z.literal("")), item_code: text(50).optional(), item_name: text(300).min(1), specification: text(500).optional(),
+  unit: text(30).min(1), quantity: qty, unit_price: money, notes: text(500).optional(),
+});
+const purchaseData = z.object({
+  title: text(200).min(3).optional(), department_id: uuid.optional(), classification: classification.optional(),
+  required_delivery_date: optDate, delivery_location: text(300).optional(), purpose: text(2000).optional(),
+  items: z.array(purchaseItem).max(500).optional(),
+}).strict();
+
+export async function savePurchaseAction(requestId: string, lockVersion: number, data: unknown): Promise<ActionResult<number>> {
+  const p = purchaseData.safeParse(data);
+  if (!uuid.safeParse(requestId).success || !p.success) return bad(p.error?.issues[0]?.path.join("."));
+  const r = await rpc<number>("save_purchase_request", { p_request: requestId, p_lock_version: lockVersion, p_data: p.data });
+  revalidatePath(`/requests/${requestId}`);
+  return r;
+}
+
+const quotationSchema = z.object({
+  id: uuid.optional(), supplier_id: uuid, quotation_ref: text(100).optional(), quotation_date: optDate, contact_info: text(300).optional(),
+  delivery_lead_time: text(200).optional(), payment_terms: text(300).optional(), warranty: text(300).optional(),
+  freight_cost: money.optional(), other_cost: money.optional(), vat_rate: z.union([z.string(), z.number()]).transform(String).refine((s) => /^\d{1,3}(\.\d{1,2})?$/.test(s) && Number(s) <= 100),
+  is_comparable: z.boolean().optional(), notes: text(1000).optional(),
+  items: z.array(z.object({ pr_item_id: uuid, unit_price: money })).max(500),
+}).strict();
+
+export async function saveQuotationAction(requestId: string, lockVersion: number, q: unknown): Promise<ActionResult<string>> {
+  const p = quotationSchema.safeParse(q);
+  if (!p.success) return bad(p.error.issues[0]?.path.join("."));
+  const r = await rpc<string>("save_quotation", { p_request: requestId, p_lock_version: lockVersion, p_quotation: p.data });
+  revalidatePath(`/requests/${requestId}`);
+  return r;
+}
+
+export async function deleteQuotationAction(requestId: string, lockVersion: number, quotationId: string) {
+  const r = await rpc<number>("delete_quotation", { p_request: requestId, p_lock_version: lockVersion, p_quotation: quotationId });
+  revalidatePath(`/requests/${requestId}`);
+  return r;
+}
+
+export async function confirmSupplierAction(requestId: string, lockVersion: number, quotationId: string, reason: string) {
+  const r = await rpc<number>("confirm_supplier_selection", { p_request: requestId, p_lock_version: lockVersion, p_quotation: quotationId, p_reason: reason.slice(0, 1000) });
+  revalidatePath(`/requests/${requestId}`);
+  return r;
+}
+
+export async function setQuotationExceptionAction(requestId: string, lockVersion: number, enabled: boolean, reason: string) {
+  return rpc<number>("set_quotation_exception", { p_request: requestId, p_lock_version: lockVersion, p_enabled: enabled, p_reason: reason.slice(0, 2000) });
+}
+
+// ---------------------------------------------------------------------------
+const paymentData = z.object({
+  title: text(200).min(3).optional(), department_id: uuid.optional(), classification: classification.optional(),
+  related_purchase_request_id: uuid.or(z.literal("")).optional(), po_reference: text(100).optional(), grn_reference: text(100).optional(),
+  invoice_no: text(100).optional(), invoice_date: optDate, payment_purpose: text(2000).optional(), payment_type: z.enum(["regular", "advance"]).optional(),
+  payment_due_date: optDate, payment_method: z.enum(["bank_transfer", "cash"]).optional(), beneficiary_name: text(300).optional(),
+  bank_account_no: text(50).optional(), bank_name: text(200).optional(), supplier_id: uuid.or(z.literal("")).optional(), accounting_note: text(2000).optional(),
+  items: z.array(z.object({ id: uuid.optional().or(z.literal("")), description: text(500).min(1), amount: money.refine((s) => Number(s) > 0, "positive"), notes: text(500).optional() })).max(500).optional(),
+}).strict();
+
+export async function savePaymentAction(requestId: string, lockVersion: number, data: unknown): Promise<ActionResult<number>> {
+  const p = paymentData.safeParse(data);
+  if (!uuid.safeParse(requestId).success || !p.success) return bad(p.error?.issues[0]?.path.join("."));
+  const r = await rpc<number>("save_payment_request", { p_request: requestId, p_lock_version: lockVersion, p_data: p.data });
+  revalidatePath(`/requests/${requestId}`);
+  return r;
+}
+
+// ---------------------------------------------------------------------------
+export async function submitRequestAction(requestId: string, lockVersion: number, idempotencyKey: string) {
+  if (!uuid.safeParse(requestId).success) return bad();
+  const r = await rpc<{ status: string; route: string }>("submit_request", { p_request: requestId, p_lock_version: lockVersion, p_idempotency_key: idempotencyKey });
+  revalidatePath(`/requests/${requestId}`);
+  revalidatePath("/inbox");
+  return r;
+}
+
+const decisionSchema = z.object({
+  taskId: uuid, action: z.enum(["approve", "confirm_review", "return", "reject"]), revision: z.number().int().positive(),
+  comment: z.string().max(4000).optional(), key: z.string().min(8).max(100), returnTo: uuid.optional(),
+});
+
+export async function decideAction(input: z.input<typeof decisionSchema>) {
+  const p = decisionSchema.safeParse(input);
+  if (!p.success) return bad();
+  const supabase = await createClient();
+  const { data: allowed } = await supabase.rpc("check_rate_limit", { p_bucket: "decision-ui", p_max: 60, p_window_seconds: 60 });
+  if (allowed === false) return { ok: false as const, error: { code: "RATE_LIMITED" } };
+  const r = await rpc<{ status: string; request_id: string }>("act_on_task", {
+    p_task: p.data.taskId, p_action: p.data.action, p_expected_revision: p.data.revision, p_comment: p.data.comment ?? null,
+    p_idempotency_key: p.data.key, p_return_to_stage: p.data.returnTo ?? null,
+  });
+  if (r.ok) {
+    revalidatePath(`/requests/${r.data.request_id}`);
+    revalidatePath("/inbox");
+    revalidatePath("/dashboard");
+  }
+  return r;
+}
+
+export async function addCommentAction(requestId: string, body: string, mentions: string[]) {
+  const p = z.object({ requestId: uuid, body: z.string().trim().min(1).max(4000), mentions: z.array(uuid).max(10) }).safeParse({ requestId, body, mentions });
+  if (!p.success) return bad();
+  const r = await rpc<string>("add_comment", { p_request: requestId, p_body: p.data.body, p_mentions: p.data.mentions });
+  revalidatePath(`/requests/${requestId}`);
+  return r;
+}
+
+export async function duplicateAction(requestId: string) {
+  const r = await rpc<string>("duplicate_request", { p_request: requestId });
+  if (!r.ok) return r;
+  redirect(`/requests/${r.data}/edit`);
+}
+
+export async function recordExecutionAction(requestId: string, po: string, key: string) {
+  const r = await rpc("record_purchase_execution", { p_request: requestId, p_po_reference: po.slice(0, 100), p_idempotency_key: key });
+  revalidatePath(`/requests/${requestId}`);
+  return r;
+}
+
+const paymentRecordSchema = z.object({
+  requestId: uuid, amount: money.refine((s) => Number(s) > 0), paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), method: z.enum(["bank_transfer", "cash"]),
+  bankRef: text(100).optional(), evidence: uuid.optional().or(z.literal("")), note: text(1000).optional(),
+});
+export async function recordPaymentAction(input: z.input<typeof paymentRecordSchema>) {
+  const p = paymentRecordSchema.safeParse(input);
+  if (!p.success) return bad();
+  const r = await rpc<string>("record_payment", {
+    p_request: p.data.requestId, p_amount: p.data.amount, p_paid_at: p.data.paidAt, p_method: p.data.method,
+    p_bank_reference: p.data.bankRef ?? null, p_evidence_document: p.data.evidence || null, p_note: p.data.note ?? null,
+  });
+  revalidatePath(`/requests/${p.data.requestId}`);
+  revalidatePath("/payment-records");
+  return r;
+}
+
+export async function confirmPaymentAction(recordId: string, requestId: string) {
+  const r = await rpc("confirm_payment", { p_record: recordId });
+  revalidatePath(`/requests/${requestId}`);
+  revalidatePath("/payment-records");
+  revalidatePath("/inbox");
+  return r;
+}
+
+export async function voidPaymentAction(recordId: string, requestId: string, reason: string) {
+  const r = await rpc("void_payment_record", { p_record: recordId, p_reason: reason.slice(0, 500) });
+  revalidatePath(`/requests/${requestId}`);
+  return r;
+}
+
+export async function completePostReviewAction(reviewId: string, requestId: string, result: "ok" | "exception", note: string) {
+  const r = await rpc("complete_post_review", { p_review: reviewId, p_result: result, p_note: note.slice(0, 2000) });
+  revalidatePath(`/requests/${requestId}`);
+  revalidatePath("/post-review");
+  revalidatePath("/inbox");
+  return r;
+}
+
+const supplierSchema = z.object({
+  name: text(300).min(2), code: text(30).optional(), tax_code: text(30).optional(), contact_name: text(200).optional(), phone: text(50).optional(),
+  email: z.string().email().max(254).or(z.literal("")).optional(), address: text(500).optional(), bank_account_no: text(50).optional(),
+  bank_name: text(200).optional(), is_active: z.boolean().optional(),
+});
+export async function upsertSupplierAction(companyId: string, id: string | null, data: unknown) {
+  const p = supplierSchema.safeParse(data);
+  if (!p.success) return bad(p.error.issues[0]?.path.join("."));
+  const r = await rpc<string>("upsert_supplier", { p_company: companyId, p_id: id, p_data: p.data });
+  revalidatePath("/suppliers");
+  return r;
+}
+
+export async function markNotificationsReadAction(ids: string[] | null) {
+  const r = await rpc<number>("mark_notifications_read", { p_ids: ids });
+  revalidatePath("/notifications");
+  revalidatePath("/", "layout");
+  return r;
+}
+
+export async function previewRouteAction(type: "purchase" | "payment", classification: string, amount: string) {
+  if (!classification.match(/^[a-z_]{2,30}$/) || !/^\d{1,15}$/.test(amount)) return bad();
+  return rpc<string | null>("preview_route", { p_type: type, p_classification: classification, p_amount: amount });
+}

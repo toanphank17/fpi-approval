@@ -16,6 +16,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@react-pdf/renderer"],
+  // PDF fonts are read from disk at runtime; make sure they ship with the serverless function.
+  outputFileTracingIncludes: { "/api/requests/[id]/pdf": ["./src/assets/fonts/**"] },
   turbopack: {
     rules: {
       "*.css": {

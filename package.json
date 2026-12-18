@@ -6,7 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:all": "vitest run tests",
+    "e2e": "playwright test",
+    "db:start": "supabase start -x studio,realtime,edge-runtime,logflare,vector,imgproxy,supavisor,postgres-meta",
+    "db:reset": "supabase db reset && node --env-file=.env.local scripts/seed-storage.mjs",
+    "seed:storage": "node --env-file=.env.local scripts/seed-storage.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",

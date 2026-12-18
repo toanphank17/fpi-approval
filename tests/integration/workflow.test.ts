@@ -311,4 +311,27 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     await A("fpiteam").q("select public.complete_post_review($1,'ok','Đầy đủ')", [pr]);
     expect((await status(p1.id)).status).toBe("completed");
   });
+
+  it("unsubmitted drafts are private to the requester", async () => {
+    const draft = await makePurchase("requester", 2000000, 2, "other", false);
+    expect(await A("requester").q("select id from requests where id=$1", [draft])).toHaveLength(1);
+    expect(await A("fm").q("select id from requests where id=$1", [draft])).toHaveLength(0);
+    expect(await A("fpiteam").q("select id from requests where id=$1", [draft])).toHaveLength(0);
+    await A("requester").q("select public.submit_request($1,$2,$3)", [draft, await lv(draft), key()]);
+    expect(await A("fm").q("select id from requests where id=$1", [draft])).toHaveLength(1);
+  });
+
+  it("required documents block submission (supplier quotation file)", async () => {
+    const draft = await makePurchase("requester", 3000000, 2, "other", false);
+    await su.query("update documents set is_removed = true where request_id=$1", [draft]);
+    await expect(A("requester").q("select public.submit_request($1,$2,$3)", [draft, await lv(draft), key()])).rejects.toThrow(/DOCUMENTS_MISSING:supplier_quotation/);
+  });
+
+  it("PDF exports and downloads are audited only for users who can view the request", async () => {
+    const id = await makePurchase("requester", 4000000, 2);
+    await A("fm").q("select public.log_pdf_export($1,'form')", [id]);
+    expect((await su.query("select count(*)::int c from audit_logs where action='pdf.export' and request_id=$1", [id])).rows[0].c).toBe(1);
+    // administrators have no request visibility, so they can neither export nor download
+    await expectError(A("superadmin").q("select public.log_pdf_export($1,'form')", [id]), "NOT_FOUND");
+  });
 });

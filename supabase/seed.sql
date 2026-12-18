@@ -187,7 +187,10 @@ begin
   if p_invoice is not null then v_data := v_data || jsonb_build_object('invoice_no', p_invoice, 'invoice_date', (current_date - 2)::text); end if;
   if p_pr is not null then v_data := v_data || jsonb_build_object('related_purchase_request_id', p_pr, 'po_reference', 'PO-DEMO-' || left(p_pr::text, 4)); end if;
   perform public.save_payment_request(v_req, pg_temp.lv(v_req), v_data);
-  if p_type = 'regular' then perform pg_temp.attach(v_req, 'vat_invoice', 'Hoa don VAT (demo)', p_email); end if;
+  if p_type = 'regular' then
+    perform pg_temp.attach(v_req, 'vat_invoice', 'Hoa don VAT (demo)', p_email);
+    perform pg_temp.attach(v_req, 'goods_receipt_note', 'Phieu nhap kho (demo)', p_email);
+  end if;
   perform pg_temp.attach(v_req, 'contract', 'Hop dong (demo)', p_email);
   if p_submit then perform public.submit_request(v_req, pg_temp.lv(v_req), gen_random_uuid()::text); end if;
   return v_req;
