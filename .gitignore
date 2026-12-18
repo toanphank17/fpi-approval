@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+supabase/.temp
+supabase/.branches
+/test-results
+/playwright-report
+.env*.local
+.env
+!.env.example
