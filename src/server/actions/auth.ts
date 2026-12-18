@@ -91,7 +91,7 @@ export async function signUp(_prev: { error?: string; ok?: boolean } | undefined
     options: { data: { full_name: parsed.data.full_name }, emailRedirectTo: `${env().APP_BASE_URL}/auth/callback?next=/dashboard` },
   });
   if (error) console.error("signUp failed", error.status, error.code, error.message);
-  if (error) return { error: error.status === 429 ? "rateLimited" : error.code === "weak_password" ? "passwordRule" : "signupFailed" };
+  if (error) return { error: error.status === 429 ? "rateLimited" : error.code === "weak_password" ? "passwordRule" : error.code === "email_address_invalid" ? "invalidEmail" : "signupFailed" };
   // Same answer whether or not the address already had an account (no account enumeration).
   return { ok: true };
 }
