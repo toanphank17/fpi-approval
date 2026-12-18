@@ -18,7 +18,28 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
   try { return (await c.query(text, params)).rows as T[]; } finally { await c.end(); }
 }
 
+type ReqRow = { id: string; status: string; current_revision: number };
+
+// Against a deployed site there is no direct DB access: read through Supabase REST (RLS applies),
+// signed in as the auditor (views every submitted request) or, for private drafts, the demo requester.
+async function requestByNoRest(no: string): Promise<ReqRow | undefined> {
+  const url = process.env.E2E_SUPABASE_URL!;
+  const key = process.env.E2E_SUPABASE_ANON_KEY!;
+  for (const user of ["auditor", "requester"]) {
+    const auth = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+      method: "POST", headers: { apikey: key, "content-type": "application/json" },
+      body: JSON.stringify({ email: `${user}@fpi-demo.test`, password: PASSWORD }),
+    }).then((r) => r.json());
+    const rows = (await fetch(`${url}/rest/v1/requests?select=id,status,current_revision&request_no=eq.${encodeURIComponent(no)}`, {
+      headers: { apikey: key, authorization: `Bearer ${auth.access_token}` },
+    }).then((r) => r.json())) as ReqRow[];
+    if (rows.length) return rows[0];
+  }
+  return undefined;
+}
+
 export async function requestByNo(no: string) {
-  const [r] = await sql<{ id: string; status: string; current_revision: number }>("select id, status, current_revision from requests where request_no = $1", [no]);
+  if (process.env.E2E_SUPABASE_URL) return (await requestByNoRest(no))!;
+  const [r] = await sql<ReqRow>("select id, status, current_revision from requests where request_no = $1", [no]);
   return r;
 }
