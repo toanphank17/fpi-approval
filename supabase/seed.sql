@@ -214,6 +214,7 @@ begin
     '[{"supplier":"SUP-STEEL-A","vat":10,"prices":[1450000,175000]},{"supplier":"SUP-STEEL-B","vat":10,"prices":[1520000,182000]}]', 0, true);
   perform pg_temp.decide(pr1, 'fm@fpi-demo.test', 'approve', 'Đồng ý');
   perform pg_temp.decide(pr1, 'fpidirector@fpi-demo.test', 'approve', 'Approved');
+  perform pg_temp.decide(pr1, 'ceo@fpi-demo.test', 'approve', 'Approved');
   perform pg_temp.act_as('deputy@fpi-demo.test');
   perform public.record_purchase_execution(pr1, 'PO-DP-2026-001', gen_random_uuid()::text);
 
@@ -257,6 +258,7 @@ begin
     '[{"supplier":"SUP-SEW-A","vat":8,"prices":[27500]},{"supplier":"SUP-CARTON-C","vat":8,"prices":[29000]},{"supplier":"SUP-OFF-C","vat":8,"prices":[30500]}]', 0, true);
   perform pg_temp.decide(pr8, 'fm@fpi-demo.test', 'approve', 'OK');
   perform pg_temp.decide(pr8, 'fpidirector@fpi-demo.test', 'approve', 'OK');
+  perform pg_temp.decide(pr8, 'ceo@fpi-demo.test', 'approve', 'Approved');
 
   -- Payments ---------------------------------------------------------------
   -- Route S advance (sewing), 40M, approved; payment recorded by accountant, awaiting checker (Đại Phát Director)

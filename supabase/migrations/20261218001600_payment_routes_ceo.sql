@@ -1,5 +1,6 @@
 -- Payment approval routes per Tom's table (2026-12-18):
 --   S: Requester → Factory accountant → Factory manager → FPI Director → CEO (hidden in print) → payment → FPI post-review (FC)
+--   (purchase route S also gets the CEO step after the FPI Director, hidden in print)
 --   A: Requester → Factory accountant → Factory manager → payment → FPI post-review (FC)
 --   B: Requester → Factory accountant → Factory manager → FPI check (FC) → Đại Phát Director
 -- Emails to FPI Director / FPI check / FPI post-review are copied (CC) to holders of the fpi_cc role.
@@ -23,17 +24,19 @@ on conflict do nothing;
 -- 2) Stages can be hidden on the printed form ------------------------------
 alter table public.workflow_stages add column if not exists hide_in_print boolean not null default false;
 
--- 3) New PAY_S version with a CEO approval step after the FPI Director ------
+-- 3) New PAY_S and PR_S versions with a CEO approval step after the FPI Director
 do $$
 declare
-  v_tpl uuid; src public.workflow_versions; v_new uuid; s record; v_map jsonb := '{}'::jsonb; v_sid uuid;
+  v_code text; v_tpl uuid; src public.workflow_versions; v_new uuid; s record; v_map jsonb; v_sid uuid;
   v_ceo_role uuid; v_ceo uuid; v_sub uuid;
 begin
-  select id into v_tpl from public.workflow_templates where code = 'PAY_S';
-  if v_tpl is null then return; end if;
+  foreach v_code in array array['PAY_S', 'PR_S'] loop
+  v_map := '{}'::jsonb;
+  select id into v_tpl from public.workflow_templates where code = v_code;
+  if v_tpl is null then continue; end if;
   select * into src from public.workflow_versions where template_id = v_tpl and status = 'active';
-  if not found then return; end if;
-  if exists (select 1 from public.workflow_stages where version_id = src.id and stage_key = 'ceo') then return; end if;
+  if not found then continue; end if;
+  if exists (select 1 from public.workflow_stages where version_id = src.id and stage_key = 'ceo') then continue; end if;
   delete from public.workflow_transitions t using public.workflow_versions v
     where t.version_id = v.id and v.template_id = v_tpl and v.status = 'draft';
   delete from public.workflow_field_permissions fp using public.workflow_stages st, public.workflow_versions v
@@ -82,6 +85,7 @@ begin
   -- publish: in-flight requests keep the version they started on
   update public.workflow_versions set status = 'retired' where template_id = v_tpl and status = 'active';
   update public.workflow_versions set status = 'active', published_at = now() where id = v_new;
+  end loop;
 end $$;
 
 -- 4) CC copies for FPI Director / FPI check / FPI post-review emails --------

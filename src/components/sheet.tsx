@@ -63,10 +63,10 @@ export function routeColumns(type: "purchase" | "payment", route: string | null)
   const base = type === "purchase"
     ? [{ vi: "Người đề xuất", en: "Requester" }, { vi: "Giám đốc nhà máy", en: "Factory Manager" }]
     : [{ vi: "Người đề nghị", en: "Requester" }, { vi: "Kế toán nhà máy", en: "Factory Accountant" }, { vi: "Giám đốc nhà máy", en: "Factory Director" }];
-  if (route === "S") return [...base, { vi: "Giám đốc FPI", en: "FPI Director" },
-    ...(type === "payment" ? [{ vi: "CEO phê duyệt", en: "CEO approval", hideInPrint: true }] : []), { vi: "FPI hậu kiểm", en: "FPI post review" }];
-  if (route === "A") return [...base, { vi: "FPI hậu kiểm", en: "FPI post review" }];
-  if (route === "B") return [...base, { vi: "FPI kiểm tra", en: "FPI check" }, { vi: "Giám đốc Đại Phát", en: "Đại Phát Director" }];
+  const fc = { vi: "FPI (FC) kiểm tra", en: "FPI (FC) check" };
+  if (route === "S") return [...base, { vi: "Giám đốc FPI", en: "FPI Director" }, { vi: "CEO phê duyệt", en: "CEO approval", hideInPrint: true }, fc];
+  if (route === "A") return [...base, fc];
+  if (route === "B") return [...base, fc, { vi: "Giám đốc Đại Phát", en: "Đại Phát Director" }];
   return base;
 }
 
