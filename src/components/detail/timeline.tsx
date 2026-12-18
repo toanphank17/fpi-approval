@@ -60,18 +60,30 @@ export function ApprovalTimeline({ b }: { b: RequestBundle }) {
           </li>
         );
       })}
-      {inst.version?.post_review_enabled ? (
-        <li className="relative flex gap-3 pt-2">
-          <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border-2 border-dashed",
-            b.postReviews[0]?.status === "ok" ? "border-teal-500 text-teal-600" : b.postReviews[0]?.status === "exception" ? "border-red-500 text-red-600" : "border-slate-300 text-slate-400")}>
-            <Check className="size-3.5" aria-hidden />
-          </span>
-          <div>
-            <p className="text-sm font-medium">{t("postReview")}</p>
-            <p className="text-xs text-muted-foreground">{t("postReviewNote")}</p>
-          </div>
-        </li>
-      ) : null}
+      {inst.version?.post_review_enabled ? (() => {
+        const pr = b.postReviews[0];
+        const st = pr?.status;
+        const color = st === "ok" ? "bg-green-600 text-white" : st === "exception" ? "bg-red-600 text-white" : st === "pending" ? "bg-amber-500 text-white" : "bg-slate-200 text-slate-500";
+        const Icon = st === "ok" ? Check : st === "exception" ? X : st === "pending" ? Clock : Circle;
+        return (
+          <li className="relative flex gap-3 pt-2">
+            <span className={cn("relative z-10 grid size-7 shrink-0 place-items-center rounded-full", color)}><Icon className="size-3.5" aria-hidden /></span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="text-sm font-medium">{t("postReview")}</p>
+                {st === "ok" ? <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 ring-1 ring-green-200">{t("checked")}</span>
+                  : st === "exception" ? <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 ring-1 ring-red-200">{t("checkException")}</span>
+                  : st === "pending" ? <TaskStatusBadge status="pending" /> : null}
+              </div>
+              {pr && st !== "pending" ? <>
+                {pr.reviewer?.full_name ? <p className="text-xs">{pr.reviewer.full_name}</p> : null}
+                {pr.reviewed_at ? <p className="text-xs text-muted-foreground"><DateText value={pr.reviewed_at} time /></p> : null}
+                {pr.result_note ? <p className="mt-1 rounded bg-muted px-2 py-1 text-xs">“{pr.result_note}”</p> : null}
+              </> : <p className="text-xs text-muted-foreground">{t("postReviewNote")}</p>}
+            </div>
+          </li>
+        );
+      })() : null}
     </ol>
   );
 }

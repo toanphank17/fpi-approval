@@ -122,7 +122,7 @@ const vi = {
     formTab: "Phiếu đề nghị", overview: "Tổng quan", details_purchase: "Chi tiết mua hàng", details_payment: "Chi tiết thanh toán", documents: "Tài liệu",
     history: "Lịch sử phê duyệt", comments: "Bình luận", revisions: "Lịch sử phiên bản", currentStage: "Bước hiện tại", revision: "Phiên bản",
     revisionN: "Phiên bản {n}", createdAt: "Ngày tạo", submittedAt: "Ngày gửi", approvedAt: "Ngày duyệt", timeline: "Tiến trình phê duyệt",
-    postReview: "FPI (FC) kiểm tra", postReviewNote: "Mua hàng: FC kiểm tra ngay sau bước duyệt cuối. Thanh toán: FC kiểm tra sau khi đã thanh toán.",
+    checked: "Đã kiểm tra", checkException: "Ngoại lệ", postReview: "FPI (FC) kiểm tra", postReviewNote: "Mua hàng: FC kiểm tra ngay sau bước duyệt cuối. Thanh toán: FC kiểm tra sau khi đã thanh toán.",
     flags: "Cảnh báo", flag_duplicate_invoice: "Hóa đơn có thể bị trùng với: {refs}", flag_exceeds_purchase_amount: "Tổng thanh toán vượt giá trị ĐNMH đã duyệt {excess}",
     flag_no_purchase_reference: "Thanh toán thường chưa liên kết ĐNMH.", flag_quotation_exception: "Ngoại lệ thiếu báo giá đã được yêu cầu.",
     edit: "Chỉnh sửa", duplicate: "Nhân bản thành bản nháp mới", pdf: "In / PDF", pdfForm: "Biểu mẫu", pdfComparison: "Bảng so sánh báo giá",

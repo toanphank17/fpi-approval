@@ -124,7 +124,7 @@ const en: Messages = {
     formTab: "Request form", overview: "Overview", details_purchase: "Purchase details", details_payment: "Payment details", documents: "Supporting documents",
     history: "Approval history", comments: "Comments", revisions: "Revision history", currentStage: "Current stage", revision: "Revision",
     revisionN: "Revision {n}", createdAt: "Created", submittedAt: "Submitted", approvedAt: "Approved", timeline: "Approval timeline",
-    postReview: "FPI (FC) check", postReviewNote: "Purchase: FC checks right after the last approval. Payment: FC checks after payment.",
+    checked: "Checked", checkException: "Exception", postReview: "FPI (FC) check", postReviewNote: "Purchase: FC checks right after the last approval. Payment: FC checks after payment.",
     flags: "Warnings", flag_duplicate_invoice: "Invoice may duplicate: {refs}", flag_exceeds_purchase_amount: "Payments exceed the approved purchase amount by {excess}",
     flag_no_purchase_reference: "Regular payment is not linked to a purchase request.", flag_quotation_exception: "A missing-quotation exception was requested.",
     edit: "Edit", duplicate: "Duplicate into a new draft", pdf: "Print / PDF", pdfForm: "Form", pdfComparison: "Quotation comparison",
