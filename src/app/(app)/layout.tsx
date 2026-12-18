@@ -16,8 +16,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const collapsed = (await cookies()).get("fpi_sidebar")?.value === "1";
   const t = await getTranslations("common");
   const ta = await getTranslations("auth");
-  // A self-registered account has no role until an administrator grants one: it sees only this notice.
-  const pending = session.roles.length === 0;
+    // Everyone holds the default Requester role; until an administrator adds a company membership (or another
+  // role) the account can do nothing, so it only sees this notice.
+  const pending = session.memberships.length === 0 && !session.roles.some((r) => r.code !== "requester");
   return (
     <div className="flex min-h-dvh">
       <Suspense fallback={<div className="hidden w-60 bg-sidebar md:block" />}>

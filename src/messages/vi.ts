@@ -109,7 +109,7 @@ const vi = {
     phone: "Điện thoại", email: "Email", address: "Địa chỉ", bankAccount: "Số tài khoản", bankName: "Ngân hàng", empty: "Chưa có nhà cung cấp.",
   },
   detail: {
-    overview: "Tổng quan", details_purchase: "Chi tiết mua hàng", details_payment: "Chi tiết thanh toán", documents: "Tài liệu",
+    formTab: "Phiếu đề nghị", overview: "Tổng quan", details_purchase: "Chi tiết mua hàng", details_payment: "Chi tiết thanh toán", documents: "Tài liệu",
     history: "Lịch sử phê duyệt", comments: "Bình luận", revisions: "Lịch sử phiên bản", currentStage: "Bước hiện tại", revision: "Phiên bản",
     revisionN: "Phiên bản {n}", createdAt: "Ngày tạo", submittedAt: "Ngày gửi", approvedAt: "Ngày duyệt", timeline: "Tiến trình phê duyệt",
     postReview: "Hậu kiểm FPI", postReviewNote: "Hậu kiểm thực hiện sau khi thực hiện mua/thanh toán, không phải bước phê duyệt trước.",

@@ -111,7 +111,7 @@ const en: Messages = {
     phone: "Phone", email: "Email", address: "Address", bankAccount: "Bank account", bankName: "Bank", empty: "No suppliers yet.",
   },
   detail: {
-    overview: "Overview", details_purchase: "Purchase details", details_payment: "Payment details", documents: "Supporting documents",
+    formTab: "Request form", overview: "Overview", details_purchase: "Purchase details", details_payment: "Payment details", documents: "Supporting documents",
     history: "Approval history", comments: "Comments", revisions: "Revision history", currentStage: "Current stage", revision: "Revision",
     revisionN: "Revision {n}", createdAt: "Created", submittedAt: "Submitted", approvedAt: "Approved", timeline: "Approval timeline",
     postReview: "FPI post-review", postReviewNote: "Post-review happens after execution; it is not a pre-approval step.",

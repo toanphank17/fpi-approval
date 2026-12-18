@@ -23,7 +23,7 @@ import { PaymentRecordsPanel, PostReviewPanel, PurchaseExecutionPanel } from "@/
 import { SubmitButton } from "@/components/detail/submit-button";
 import { duplicateFormAction } from "@/server/actions/requests";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { PaymentFormSheet, PurchaseFormSheet } from "@/components/detail/form-sheet";
 
 export default async function RequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -42,6 +42,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   const tdc = await getTranslations("docCategory");
   const tdoc = await getTranslations("documents");
   const ref = await getRefData();
+  const company = ref.companies.find((c) => c.id === b.req.company_id);
   const r = b.req;
   const isPurchase = r.request_type === "purchase";
   const inst = b.activeInstance;
@@ -117,10 +118,10 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
         <div className="order-2 min-w-0 lg:order-1">
           <Card>
             <CardContent>
-              <Tabs defaultValue="overview">
+              <Tabs defaultValue="details">
                 <TabsList>
+                  <TabsTrigger value="details">{t("formTab")}</TabsTrigger>
                   <TabsTrigger value="overview">{t("overview")}</TabsTrigger>
-                  <TabsTrigger value="details">{isPurchase ? t("details_purchase") : t("details_payment")}</TabsTrigger>
                   <TabsTrigger value="documents">{t("documents")} ({b.documents.filter((d) => !d.is_removed && d.versions.some((v) => v.status === "active")).length})</TabsTrigger>
                   <TabsTrigger value="history">{t("history")}</TabsTrigger>
                   <TabsTrigger value="comments">{t("comments")} ({b.comments.length})</TabsTrigger>
@@ -206,42 +207,15 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                 </TabsContent>
 
                 <TabsContent value="details">
-                  {isPurchase ? (
-                    <div className="flex flex-col gap-5">
-                      <Table>
-                        <THead><TR><TH>#</TH><TH>{tf("itemCode")}</TH><TH>{tf("itemName")}</TH><TH>{tf("specification")}</TH><TH>{tf("unit")}</TH><TH className="text-right">{tf("quantity")}</TH><TH className="text-right">{tf("unitPrice")}</TH><TH className="text-right">{tf("subtotal")}</TH></TR></THead>
-                        <TBody>
-                          {b.items.map((i) => (
-                            <TR key={i.id}><TD>{i.line_no}</TD><TD>{i.item_code}</TD><TD className="font-medium">{i.item_name}</TD><TD className="text-muted-foreground">{i.specification}</TD><TD>{i.unit}</TD>
-                              <TD className="text-right tabular">{Number(i.quantity).toLocaleString()}</TD><TD className="text-right"><Money value={i.unit_price} unit={false} /></TD><TD className="text-right"><Money value={i.subtotal} unit={false} /></TD></TR>
-                          ))}
-                        </TBody>
-                      </Table>
-                      <div>
-                        <h3 className="mb-2 text-sm font-semibold">{tq("title")}</h3>
-                        {b.purchase?.quotation_exception ? <Alert tone="warning" className="mb-2" title={tq("exception")}>{b.purchase.quotation_exception_reason as string}</Alert> : null}
-                        <ComparisonTable items={b.items} quotations={b.quotations} selectedId={(b.purchase?.selected_quotation_id as string) ?? null} />
-                        {b.purchase?.quotation_confirmed_at ? <p className="mt-2 text-xs text-muted-foreground">✓ {tq("confirmedBy", { time: new Date(b.purchase.quotation_confirmed_at as string).toLocaleString(locale === "vi" ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh" }) })}</p> : null}
-                      </div>
+                  {isPurchase ? <PurchaseFormSheet b={b} company={company} /> : <PaymentFormSheet b={b} company={company} />}
+                  {isPurchase && b.quotations.length > 3 ? (
+                    <div className="mt-5">
+                      <h3 className="mb-2 text-sm font-semibold">{tq("title")}</h3>
+                      <ComparisonTable items={b.items} quotations={b.quotations} selectedId={(b.purchase?.selected_quotation_id as string) ?? null} />
                     </div>
-                  ) : (
-                    <div className="flex flex-col gap-4">
-                      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                        <KeyValue label={tf("poReference")}>{b.payment?.po_reference as string}</KeyValue>
-                        <KeyValue label={tf("grnReference")}>{b.payment?.grn_reference as string}</KeyValue>
-                        <KeyValue label={tf("invoiceDate")}><DateText value={b.payment?.invoice_date as string} /></KeyValue>
-                        <KeyValue label={tf("supplier")}>{(one(b.payment?.supplier as never) as { name: string } | null)?.name}</KeyValue>
-                        {b.payment?.accounting_note ? <KeyValue label={tf("accountingNote")}>{b.payment.accounting_note as string}</KeyValue> : null}
-                      </dl>
-                      <Table>
-                        <THead><TR><TH>#</TH><TH>{tf("description")}</TH><TH className="text-right">{tc("amount")}</TH><TH>{tc("notes")}</TH></TR></THead>
-                        <TBody>
-                          {b.paymentItems.map((i) => <TR key={i.id}><TD>{i.line_no}</TD><TD>{i.description}</TD><TD className="text-right"><Money value={i.amount} /></TD><TD className="text-muted-foreground">{i.notes}</TD></TR>)}
-                          <TR className="font-semibold"><TD /><TD>{tc("total")}</TD><TD className="text-right"><Money value={r.total_amount} /></TD><TD /></TR>
-                        </TBody>
-                      </Table>
-                    </div>
-                  )}
+                  ) : null}
+                  {isPurchase && b.purchase?.quotation_confirmed_at ? <p className="mt-2 text-xs text-muted-foreground">✓ {tq("confirmedBy", { time: new Date(b.purchase.quotation_confirmed_at as string).toLocaleString(locale === "vi" ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh" }) })}</p> : null}
+                  {!isPurchase && b.payment?.accounting_note ? <p className="mt-3 text-sm"><span className="text-muted-foreground">{tf("accountingNote")}: </span>{b.payment.accounting_note as string}</p> : null}
                 </TabsContent>
 
                 <TabsContent value="documents">

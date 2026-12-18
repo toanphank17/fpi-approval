@@ -5,6 +5,7 @@ import { formatVnd } from "@/lib/domain/money";
 import { formatDate, formatDateTime, formatFileSize } from "@/lib/domain/format";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
 import { one } from "@/server/queries";
+import { isSigned, SIGN_STATE, signOffColumns } from "@/server/sign-off";
 
 const fontDir = path.join(process.cwd(), "src/assets/fonts");
 Font.register({ family: "Inter", fonts: [
@@ -152,44 +153,23 @@ const CLS_FORM: Record<string, string> = { steel: "Thép / Steel", carton: "Thù
  * handwritten signature.
  */
 function SignOff({ ctx }: { ctx: PdfContext }) {
-  const b = ctx.b;
-  const inst = b.activeInstance;
-  if (!inst) {
-    return <Text style={[s.muted, { marginTop: 4 }]}>{L("Luồng phê duyệt được xác định khi gửi duyệt.", "The approval route is set on submission.")}</Text>;
-  }
-  const stages = b.stages.filter((x) => x.version_id === inst.workflow_version_id && x.is_enabled).sort((a, z) => a.seq - z.seq);
-  const submit = [...b.actions].reverse().find((a) => a.action === "submit" || a.action === "resubmit");
-  type Col = { vi: string; en: string; state: string; who?: string | null; at?: string | null; done: boolean };
-  const cols: Col[] = stages.map((st) => {
-    const task = [...b.tasks].reverse().find((t) => t.instance_id === inst.id && t.stage_id === st.id && t.is_valid);
-    const isSubmit = st.stage_kind === "submission";
-    const done = isSubmit ? !!submit : task?.status === "approved";
-    return {
-      vi: st.name_vi, en: st.name_en, done,
-      state: done ? (isSubmit ? "Đã gửi / Submitted" : "Đã duyệt / Approved") : task?.status === "pending" ? "Đang chờ / Pending" : "",
-      who: done ? (isSubmit ? (one(b.req.requester) as { full_name: string } | null)?.full_name : task?.completed_by_profile?.full_name) : null,
-      at: done ? (isSubmit ? submit?.created_at : task?.completed_at) : null,
-    };
-  });
-  if (inst.version?.post_review_enabled) {
-    const pr = b.postReviews[0];
-    const done = !!pr && pr.status !== "pending";
-    cols.push({ vi: "FPI hậu kiểm", en: "FPI post review", done,
-      state: done ? (pr.status === "ok" ? "Đạt / OK" : "Ngoại lệ / Exception") : pr ? "Chờ hậu kiểm / Pending" : "",
-      who: done ? pr.reviewer?.full_name : null, at: done ? pr.reviewed_at : null });
-  }
+  const cols = signOffColumns(ctx.b);
+  if (!cols) return <Text style={[s.muted, { marginTop: 4 }]}>{L("Luồng phê duyệt được xác định khi gửi duyệt.", "The approval route is set on submission.")}</Text>;
   const w = 100 / cols.length;
   return (
     <View style={[g.box, { marginTop: 4 }]} wrap={false}>
       <HeadRow widths={cols.map(() => w)} cells={cols.map((c) => B(c.vi, c.en))} />
       <View style={g.line}>
-        {cols.map((c, i) => (
-          <View key={i} style={[g.val, { width: `${w}%`, minHeight: 48, alignItems: "center", justifyContent: "center" }, i === cols.length - 1 ? { borderRightWidth: 0 } : {}]}>
-            <Text style={{ fontSize: 6.5, color: C.muted }}>Ký / Sign-off</Text>
-            {c.state ? <Text style={{ marginTop: 3, fontWeight: 700, color: c.done ? C.brand : C.muted, textAlign: "center" }}>{c.done ? "✓ " : ""}{c.state}</Text> : null}
-            {c.who ? <Text style={{ textAlign: "center" }}>{c.who}</Text> : null}
-          </View>
-        ))}
+        {cols.map((c, i) => {
+          const done = isSigned(c.state);
+          return (
+            <View key={i} style={[g.val, { width: `${w}%`, minHeight: 48, alignItems: "center", justifyContent: "center" }, i === cols.length - 1 ? { borderRightWidth: 0 } : {}]}>
+              <Text style={{ fontSize: 6.5, color: C.muted }}>Ký / Sign-off</Text>
+              {SIGN_STATE[c.state] ? <Text style={{ marginTop: 3, fontWeight: 700, color: done ? C.brand : C.muted, textAlign: "center" }}>{done ? "✓ " : ""}{SIGN_STATE[c.state]}</Text> : null}
+              {c.who ? <Text style={{ textAlign: "center" }}>{c.who}</Text> : null}
+            </View>
+          );
+        })}
       </View>
       <View style={g.line}>
         {cols.map((c, i) => (
