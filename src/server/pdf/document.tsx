@@ -153,7 +153,8 @@ const CLS_FORM: Record<string, string> = { steel: "Thép / Steel", carton: "Thù
  * handwritten signature.
  */
 function SignOff({ ctx }: { ctx: PdfContext }) {
-  const cols = signOffColumns(ctx.b);
+  // stages marked hide_in_print (the CEO step) are left off the printed form
+  const cols = signOffColumns(ctx.b)?.filter((c) => !c.hideInPrint) ?? null;
   if (!cols) return <Text style={[s.muted, { marginTop: 4 }]}>{L("Luồng phê duyệt được xác định khi gửi duyệt.", "The approval route is set on submission.")}</Text>;
   const w = 100 / cols.length;
   return (

@@ -3,7 +3,7 @@ import { formatVnd } from "@/lib/domain/money";
 export type EmailPayload = {
   request_no?: string; title?: string; request_type?: string; company_vi?: string; company_en?: string; requester?: string;
   amount?: string | null; stage_vi?: string | null; stage_en?: string | null; event?: string; path?: string; reason?: string; comment?: string;
-  full_name?: string; email?: string;
+  full_name?: string; email?: string; cc?: boolean;
 };
 type Locale = "vi" | "en";
 
@@ -18,6 +18,7 @@ const SUBJECT: Record<string, Record<Locale, string>> = {
   overdue_approval: { vi: "[Quá hạn] {no} – {stage}", en: "[Overdue] {no} – {stage}" },
   post_review_required: { vi: "[Hậu kiểm] {no}", en: "[Post-review] {no}" },
   post_review_exception: { vi: "[Ngoại lệ hậu kiểm] {no}", en: "[Post-review exception] {no}" },
+  post_review_completed: { vi: "{no} đã được FPI hậu kiểm xong", en: "{no} has passed FPI post-review" },
   payment_recorded: { vi: "Đã ghi nhận thanh toán cho {no}", en: "Payment recorded for {no}" },
   mentioned: { vi: "Bạn được nhắc đến trong {no}", en: "You were mentioned in {no}" },
   comment_added: { vi: "Bình luận mới trong {no}", en: "New comment on {no}" },
@@ -46,7 +47,7 @@ export function renderEmail(event: string, p: EmailPayload, locale: Locale, base
   const L = LABELS[locale];
   const stage = (locale === "vi" ? p.stage_vi : p.stage_en) ?? "";
   const subjectTpl = SUBJECT[event]?.[locale] ?? `${event} {no}`;
-  const subject = subjectTpl.replace("{no}", p.request_no ?? "").replace("{stage}", stage).replace(/ – $/, "");
+  const subject = (p.cc ? "[CC] " : "") + subjectTpl.replace("{no}", p.request_no ?? "").replace("{stage}", stage).replace(/ – $/, "");
   const url = new URL(p.path && p.path.startsWith("/requests/") ? p.path : "/inbox", baseUrl).toString();
   const rows: [string, string][] = [
     [L.no, p.request_no ?? ""],

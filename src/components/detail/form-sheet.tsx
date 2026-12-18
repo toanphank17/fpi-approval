@@ -5,7 +5,7 @@ import { formatDate, formatDateTime } from "@/lib/domain/format";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
 import { isSigned, SIGN_STATE, signOffColumns } from "@/server/sign-off";
 import { cn } from "@/lib/utils";
-import { Head, Lbl, Sheet, SheetHeader, SheetSection, Val, type SheetCompany } from "@/components/sheet";
+import { Head, Lbl, printHidden, Sheet, SheetHeader, SheetSection, Val, type SheetCompany } from "@/components/sheet";
 
 /*
  * The request shown as the paper form (sheet 2 of the ĐNMH / ĐNTT Excel templates), in the same layout as the PDF.
@@ -29,18 +29,18 @@ function SignOff({ b }: { b: RequestBundle }) {
   return (
     <div className="mt-2 overflow-x-auto">
       <table className="w-full table-fixed border-collapse">
-        <thead><tr>{cols.map((c, i) => <Head key={i} vi={c.vi} en={c.en} />)}</tr></thead>
+        <thead><tr>{cols.map((c, i) => <Head key={i} vi={c.vi} en={c.en} className={printHidden(c)} />)}</tr></thead>
         <tbody>
           <tr>
             {cols.map((c, i) => (
-              <td key={i} className="h-20 break-words border border-slate-400 px-1 py-1 text-center align-middle text-xs">
+              <td key={i} className={cn("h-20 break-words border border-slate-400 px-1 py-1 text-center align-middle text-xs", printHidden(c))}>
                 <span className="block text-[11px] text-slate-500">Ký / Sign-off</span>
                 {SIGN_STATE[c.state] ? <span className={cn("block font-semibold", isSigned(c.state) ? "text-emerald-700" : "text-slate-500")}>{isSigned(c.state) ? "✓ " : ""}{SIGN_STATE[c.state]}</span> : null}
                 {c.who ? <span className="block">{c.who}</span> : null}
               </td>
             ))}
           </tr>
-          <tr>{cols.map((c, i) => <td key={i} className="border border-slate-400 px-1 py-1 text-[11px]">Ngày / Date: {c.at ? formatDateTime(c.at, "vi") : "___/___/______"}</td>)}</tr>
+          <tr>{cols.map((c, i) => <td key={i} className={cn("border border-slate-400 px-1 py-1 text-[11px]", printHidden(c))}>Ngày / Date: {c.at ? formatDateTime(c.at, "vi") : "___/___/______"}</td>)}</tr>
         </tbody>
       </table>
     </div>

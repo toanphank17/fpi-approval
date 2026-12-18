@@ -59,11 +59,12 @@ export function EditCell({ children, className, colSpan }: { children?: ReactNod
 export const cellInput = "block w-full min-w-0 bg-transparent px-1.5 py-1.5 text-[13px] outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:text-slate-700";
 
 /** Approval columns of the template for a route (the sign-off block before anyone has signed). */
-export function routeColumns(type: "purchase" | "payment", route: string | null): { vi: string; en: string }[] {
+export function routeColumns(type: "purchase" | "payment", route: string | null): { vi: string; en: string; hideInPrint?: boolean }[] {
   const base = type === "purchase"
     ? [{ vi: "Người đề xuất", en: "Requester" }, { vi: "Giám đốc nhà máy", en: "Factory Manager" }]
     : [{ vi: "Người đề nghị", en: "Requester" }, { vi: "Kế toán nhà máy", en: "Factory Accountant" }, { vi: "Giám đốc nhà máy", en: "Factory Director" }];
-  if (route === "S") return [...base, { vi: "Giám đốc FPI", en: "FPI Director" }, { vi: "FPI hậu kiểm", en: "FPI post review" }];
+  if (route === "S") return [...base, { vi: "Giám đốc FPI", en: "FPI Director" },
+    ...(type === "payment" ? [{ vi: "CEO phê duyệt", en: "CEO approval", hideInPrint: true }] : []), { vi: "FPI hậu kiểm", en: "FPI post review" }];
   if (route === "A") return [...base, { vi: "FPI hậu kiểm", en: "FPI post review" }];
   if (route === "B") return [...base, { vi: "FPI kiểm tra", en: "FPI check" }, { vi: "Giám đốc Đại Phát", en: "Đại Phát Director" }];
   return base;
@@ -76,13 +77,16 @@ export function predictRoute(classification: string, amount: bigint, threshold: 
   return amount < threshold ? "A" : "B";
 }
 
-export function SignOffPreview({ cols }: { cols: { vi: string; en: string }[] }) {
+/** Class for a sign-off column that shows on screen but is left off the printed form (e.g. the CEO step). */
+export const printHidden = (c: { hideInPrint?: boolean }) => (c.hideInPrint ? "print:hidden" : "");
+
+export function SignOffPreview({ cols }: { cols: { vi: string; en: string; hideInPrint?: boolean }[] }) {
   return (
     <table className="mt-2 w-full table-fixed border-collapse">
-      <thead><tr>{cols.map((c, i) => <Head key={i} vi={c.vi} en={c.en} />)}</tr></thead>
+      <thead><tr>{cols.map((c, i) => <Head key={i} vi={c.vi} en={c.en} className={printHidden(c)} />)}</tr></thead>
       <tbody>
-        <tr>{cols.map((_, i) => <td key={i} className="h-14 border border-slate-400 text-center align-middle text-[11px] text-slate-500">Ký / Sign-off</td>)}</tr>
-        <tr>{cols.map((_, i) => <td key={i} className="border border-slate-400 px-1 py-1 text-[11px]">Ngày / Date ___/___/___</td>)}</tr>
+        <tr>{cols.map((c, i) => <td key={i} className={cn("h-14 border border-slate-400 text-center align-middle text-[11px] text-slate-500", printHidden(c))}>Ký / Sign-off</td>)}</tr>
+        <tr>{cols.map((c, i) => <td key={i} className={cn("border border-slate-400 px-1 py-1 text-[11px]", printHidden(c))}>Ngày / Date ___/___/___</td>)}</tr>
       </tbody>
     </table>
   );

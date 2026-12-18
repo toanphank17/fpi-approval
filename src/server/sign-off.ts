@@ -2,7 +2,7 @@ import type { RequestBundle } from "@/server/request-bundle";
 import { one } from "@/server/queries";
 
 export type SignOffColumn = { vi: string; en: string; state: "submitted" | "approved" | "pending" | "post_ok" | "post_exception" | "post_pending" | "none";
-  who: string | null; at: string | null };
+  who: string | null; at: string | null; hideInPrint?: boolean };
 
 /**
  * The sign-off columns of the ĐNMH / ĐNTT form: one per stage of the active workflow (requester first),
@@ -21,7 +21,8 @@ export function signOffColumns(b: RequestBundle): SignOffColumn[] | null {
     const task = [...b.tasks].reverse().find((t) => t.instance_id === inst.id && t.stage_id === st.id && t.is_valid);
     const approved = task?.status === "approved";
     return { vi: st.name_vi, en: st.name_en, state: approved ? "approved" : task?.status === "pending" ? "pending" : "none",
-      who: approved ? task?.completed_by_profile?.full_name ?? null : null, at: approved ? task?.completed_at ?? null : null };
+      who: approved ? task?.completed_by_profile?.full_name ?? null : null, at: approved ? task?.completed_at ?? null : null,
+      hideInPrint: !!(st as { hide_in_print?: boolean }).hide_in_print };
   });
   if (inst.version?.post_review_enabled) {
     const pr = b.postReviews[0];

@@ -177,7 +177,7 @@ const vi = {
     event_stage_approved: "{no} đã qua bước {stage}", event_request_returned: "{no} bị trả lại", event_request_rejected: "{no} bị từ chối",
     event_fully_approved: "{no} đã được phê duyệt hoàn toàn", event_overdue_approval: "{no} quá hạn xử lý ({stage})",
     event_post_review_required: "{no} cần hậu kiểm", event_payment_recorded: "Đã ghi nhận thanh toán cho {no}", event_mentioned: "Bạn được nhắc đến trong {no}",
-    event_comment_added: "Bình luận mới trong {no}", event_user_registered: "{name} ({email}) vừa đăng ký, chờ cấp quyền", event_post_review_exception: "{no} có ngoại lệ hậu kiểm",
+    event_comment_added: "Bình luận mới trong {no}", event_user_registered: "{name} ({email}) vừa đăng ký, chờ cấp quyền", event_post_review_exception: "{no} có ngoại lệ hậu kiểm", event_post_review_completed: "{no} đã được FPI hậu kiểm xong",
   },
   admin: {
     orgTitle: "Tổ chức", companies: "Công ty", departments: "Phòng ban", positions: "Chức danh", code: "Mã", nameVi: "Tên (VI)", nameEn: "Tên (EN)",

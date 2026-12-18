@@ -179,7 +179,7 @@ const en: Messages = {
     event_stage_approved: "{no} passed {stage}", event_request_returned: "{no} was returned", event_request_rejected: "{no} was rejected",
     event_fully_approved: "{no} is fully approved", event_overdue_approval: "{no} is overdue ({stage})",
     event_post_review_required: "{no} requires post-review", event_payment_recorded: "Payment recorded for {no}", event_mentioned: "You were mentioned in {no}",
-    event_comment_added: "New comment on {no}", event_user_registered: "{name} ({email}) signed up and is awaiting access", event_post_review_exception: "{no} has a post-review exception",
+    event_comment_added: "New comment on {no}", event_user_registered: "{name} ({email}) signed up and is awaiting access", event_post_review_exception: "{no} has a post-review exception", event_post_review_completed: "{no} has passed FPI post-review",
   },
   admin: {
     orgTitle: "Organization", companies: "Companies", departments: "Departments", positions: "Positions", code: "Code", nameVi: "Name (VI)", nameEn: "Name (EN)",
