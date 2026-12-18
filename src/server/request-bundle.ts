@@ -46,7 +46,7 @@ export async function getRequestBundle(id: string) {
   const activeInstance = instanceList.find((i) => i.id === req.active_instance_id) ?? instanceList.at(-1) ?? null;
   const versionIds = Array.from(new Set(instanceList.map((i) => i.workflow_version_id)));
   const stages = versionIds.length
-    ? ((await supabase.from("workflow_stages").select("id, version_id, stage_key, seq, name_vi, name_en, stage_kind, is_enabled, hide_in_print, assignment_company, allowed_actions, sla_hours, role:roles(code, name_vi, name_en)").in("version_id", versionIds).order("seq")).data ?? [])
+    ? ((await supabase.from("workflow_stages").select("*, role:roles(code, name_vi, name_en)").in("version_id", versionIds).order("seq")).data ?? [])
     : [];
   let linkSummary: LinkSummary | null = null;
   const pay = payment.data as Record<string, unknown> | null;
