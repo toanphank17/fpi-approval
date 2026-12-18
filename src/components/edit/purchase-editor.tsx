@@ -51,7 +51,7 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
     return r;
   }, [requestId, fieldsKey, router]);
 
-  const auto = useAutosave(v, lockVersion, save, anyEditable);
+  const auto = useAutosave(v, lockVersion, save, anyEditable, 1500, bus);
   useEffect(() => bus.register({ flush: auto.flush, getLock: auto.getLock }), [bus, auto.flush, auto.getLock]);
 
   // Items saved on the server get ids; pick them up after refresh so quotation lines can reference them.

@@ -7,6 +7,8 @@ type Bus = {
   /** Save pending form changes; resolves to the current lock version, or null if saving failed. */
   flushAll: () => Promise<number | null>;
   emit: (patch: { classification?: string }) => void;
+  /** Run one save at a time with the newest lock version, and remember the lock it returns (form + quotation autosaves share it). */
+  withLock: <T extends { ok: boolean; data?: unknown }>(fn: (lock: number) => Promise<T>) => Promise<T>;
   classification: string;
 };
 
@@ -17,6 +19,7 @@ export function EditorBusProvider({ children, initialClassification, initialLock
   const savers = useRef(new Set<Saver>());
   const [classification, setClassification] = useState(initialClassification);
   const serverLock = useRef(initialLock);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => { serverLock.current = Math.max(serverLock.current, initialLock); }, [initialLock]);
   const bus = useMemo<Bus>(() => ({
     register: (s) => { savers.current.add(s); return () => { savers.current.delete(s); }; },
@@ -27,6 +30,17 @@ export function EditorBusProvider({ children, initialClassification, initialLock
       return lock;
     },
     emit: (p) => { if (p.classification) setClassification(p.classification); },
+    withLock: (fn) => {
+      const run = queue.current.catch(() => undefined).then(async () => {
+        let lock = serverLock.current;
+        for (const s of savers.current) lock = Math.max(lock, s.getLock());
+        const r = await fn(lock);
+        if (r.ok && typeof r.data === "number") serverLock.current = Math.max(serverLock.current, r.data);
+        return r;
+      });
+      queue.current = run;
+      return run;
+    },
     classification,
   }), [classification]);
   return <Ctx.Provider value={bus}>{children}</Ctx.Provider>;

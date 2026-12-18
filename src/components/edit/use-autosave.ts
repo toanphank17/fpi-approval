@@ -6,7 +6,8 @@ import type { ActionResult } from "@/lib/errors";
  * Debounced autosave with an optimistic-concurrency token. `save(lock, value)` must return the new lock version.
  * One save runs at a time; edits made during a save keep the form dirty and are saved by the next debounce.
  */
-export function useAutosave<T>(value: T, initialLock: number, save: (lock: number, v: T) => Promise<ActionResult<number>>, enabled: boolean, delay = 1500) {
+export function useAutosave<T>(value: T, initialLock: number, save: (lock: number, v: T) => Promise<ActionResult<number>>, enabled: boolean, delay = 1500,
+  shared?: { withLock: (fn: (lock: number) => Promise<ActionResult<number>>) => Promise<ActionResult<number>> }) {
   const json = JSON.stringify(value);
   const [savedJson, setSavedJson] = useState(json);
   const [saving, setSaving] = useState(false);
@@ -30,7 +31,8 @@ export function useAutosave<T>(value: T, initialLock: number, save: (lock: numbe
     if (inFlight.current) return inFlight.current;
     const snapshot = latest.current;
     setSaving(true);
-    const p = save(lockRef.current, snapshot).then((r) => {
+    const call = shared ? shared.withLock((l) => save(Math.max(l, lockRef.current), snapshot)) : save(lockRef.current, snapshot);
+    const p = call.then((r) => {
       inFlight.current = null;
       setSaving(false);
       if (r.ok) { lockRef.current = r.data; setLock(r.data); setSavedJson(JSON.stringify(snapshot)); setSavedAt(new Date()); setError(null); return true; }
@@ -47,7 +49,7 @@ export function useAutosave<T>(value: T, initialLock: number, save: (lock: numbe
     });
     inFlight.current = p;
     return p;
-  }, [save]);
+  }, [save, shared]);
 
   useEffect(() => {
     if (!dirty || error) return;

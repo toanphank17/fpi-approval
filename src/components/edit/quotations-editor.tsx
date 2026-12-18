@@ -1,27 +1,35 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Head, Lbl, Val } from "@/components/sheet";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Field, Input, NativeSelect, Textarea, Label } from "@/components/ui/input";
-import { Alert } from "@/components/ui/misc";
+import { cellInput, EditCell, Head, Lbl, Val } from "@/components/sheet";
+import { Textarea } from "@/components/ui/input";
 import { Money } from "@/components/money";
-import { lineSubtotal, vatAmount } from "@/lib/domain/money";
 import type { Quotation } from "@/server/request-bundle";
-import { confirmSupplierAction, deleteQuotationAction, saveQuotationAction, setQuotationExceptionAction, upsertSupplierAction } from "@/server/actions/requests";
+import { saveQuotationSheetAction, setQuotationExceptionAction } from "@/server/actions/requests";
 import { useErrorText } from "@/components/use-error-text";
 import { useEditorBus } from "./editor-bus";
+import { useAutosave } from "./use-autosave";
+import { SaveIndicator } from "./save-indicator";
 
-type Item = { id: string; line_no: number; item_code: string | null; item_name: string; specification: string | null; unit: string; quantity: string };
 type Supplier = { id: string; name: string };
 
-export function QuotationsEditor({ requestId, companyId, items, quotations, suppliers, selectedId, selectionReason, confirmedAt, exception, exceptionReason,
+type Row = { id: string; supplier_name: string; total: string; delivery: string; note: string };
+type Sheet = { rows: Row[]; selected: number | null; reason: string };
+
+const digits = (s: string) => s.replace(/[^\d]/g, "");
+const fmt = (s: string) => (s ? Number(s).toLocaleString("vi-VN") : "");
+
+/**
+ * Section 3 of the purchase form: the quotation comparison, typed straight into the cells like the Excel template.
+ * Saved automatically together with the rest of the form; a supplier name not yet in the list is added to it.
+ */
+export function QuotationsEditor({ requestId, quotations, suppliers, selectedId, selectionReason, confirmedAt, exception, exceptionReason,
   exceptionAllowed, canEdit, canException, threshold, minBelow, minAtOrAbove }: {
-  requestId: string; companyId: string; items: Item[]; quotations: Quotation[]; suppliers: Supplier[]; selectedId: string | null; selectionReason: string;
+  requestId: string; companyId: string; items: unknown[]; quotations: Quotation[]; suppliers: Supplier[]; selectedId: string | null; selectionReason: string;
   confirmedAt: string | null; exception: boolean; exceptionReason: string; exceptionAllowed: boolean; canEdit: boolean; canException: boolean;
   threshold: string; minBelow: number; minAtOrAbove: number;
 }) {
@@ -30,66 +38,105 @@ export function QuotationsEditor({ requestId, companyId, items, quotations, supp
   const errorText = useErrorText();
   const router = useRouter();
   const bus = useEditorBus();
-  const [editing, setEditing] = useState<Quotation | "new" | null>(null);
-  const [selecting, setSelecting] = useState<Quotation | null>(null);
   const [pending, start] = useTransition();
   const [exc, setExc] = useState({ on: exception, reason: exceptionReason });
 
-  const selected = quotations.find((q) => q.id === selectedId);
-  const basis = selected ? BigInt(selected.total_payable) : quotations.reduce((m, q) => (BigInt(q.total_payable) > m ? BigInt(q.total_payable) : m), BigInt(0));
-  const required = basis >= BigInt(threshold) ? minAtOrAbove : minBelow;
-  const comparable = quotations.filter((q) => q.is_comparable).length;
+  const toRow = (q: Quotation): Row => ({
+    id: q.id, supplier_name: q.supplier?.name ?? "", total: String(Math.round(Number(q.total_payable)) || ""),
+    delivery: q.delivery_lead_time ?? "", note: [q.payment_terms ? `TT: ${q.payment_terms}` : "", q.notes ?? ""].filter(Boolean).join(" · "),
+  });
+  const blank = (): Row => ({ id: "", supplier_name: "", total: "", delivery: "", note: "" });
+  const [sheet, setSheet] = useState<Sheet>(() => {
+    const rows = quotations.map(toRow);
+    while (rows.length < 3) rows.push(blank());
+    const sel = quotations.findIndex((q) => q.id === selectedId);
+    return { rows, selected: sel >= 0 ? sel : null, reason: selectionReason };
+  });
 
-  const withLock = (fn: (lock: number) => Promise<{ ok: boolean; error?: { code: string; detail?: string } }>, okMsg?: string, after?: () => void) => start(async () => {
+  const save = useCallback(async (lock: number, v: Sheet) => {
+    const r = await saveQuotationSheetAction(requestId, lock, {
+      rows: v.rows.map((x) => ({ id: x.id, supplier_name: x.supplier_name, total: x.total, delivery: x.delivery, note: x.note })),
+      selected: v.selected !== null && v.rows[v.selected]?.supplier_name.trim() ? v.selected : null, reason: v.reason,
+    });
+    if (!r.ok) return r;
+    // adopt the ids the server gave each column, so later saves update the same quotation instead of re-creating it
+    setSheet((cur) => ({ ...cur, rows: cur.rows.map((row, i) => {
+      const id = r.data.ids[i] ?? "";
+      return row.id === id ? row : { ...row, id };
+    }) }));
+    router.refresh();
+    return { ok: true as const, data: r.data.lock };
+  }, [requestId, router]);
+  const auto = useAutosave(sheet, 0, save, canEdit, 1500, bus);
+  useEffect(() => bus.register({ flush: auto.flush, getLock: auto.getLock }), [bus, auto.flush, auto.getLock]);
+
+  const setRow = (i: number, patch: Partial<Row>) => setSheet((c) => ({ ...c, rows: c.rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
+  const filled = sheet.rows.map((r, i) => ({ r, i })).filter(({ r }) => r.supplier_name.trim());
+  const sel = sheet.selected !== null ? sheet.rows[sheet.selected] : undefined;
+  const selTotal = sel && sel.supplier_name.trim() ? sel.total : "";
+  const basis = BigInt(selTotal || filled.reduce((m, { r }) => (Number(r.total || 0) > Number(m) ? r.total : m), "0") || "0");
+  const required = basis >= BigInt(threshold) ? minAtOrAbove : minBelow;
+  const comparable = filled.filter(({ r }) => Number(r.total || 0) > 0).length;
+  const cols = sheet.rows.length;
+  const dis = !canEdit;
+
+  const exceptionSave = () => start(async () => {
     const lock = await bus.flushAll();
     if (lock === null) { toast.error(errorText({ code: "SAVE_FIRST" })); return; }
-    const r = await fn(lock);
-    if (!r.ok) { toast.error(errorText(r.error as never)); return; }
-    if (okMsg) toast.success(okMsg);
-    after?.();
+    const r = await bus.withLock(async (l) => {
+      const x = await setQuotationExceptionAction(requestId, l, exc.on, exc.reason);
+      return x.ok ? { ok: true as const, data: x.data as number } : x;
+    });
+    if (!r.ok) { toast.error(errorText((r as { error: { code: string } }).error)); return; }
+    toast.success(tc("saved"));
     router.refresh();
   });
 
-  const cols = Math.max(3, quotations.length);
-  const slots = Array.from({ length: cols }, (_, i) => quotations[i]);
-  const selIdx = selected ? quotations.indexOf(selected) : -1;
-  const firstEmpty = quotations.length;
-
   return (
     <div className="flex flex-col gap-2">
-      {!items.length ? <Alert tone="info">{t("noItems")}</Alert> : null}
+      <div className="flex justify-end"><SaveIndicator state={auto.state} savedAt={auto.savedAt} error={auto.error} /></div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] table-fixed border-collapse">
-          <colgroup><col className="w-[22%]" />{slots.map((_, i) => <col key={i} />)}</colgroup>
-          <thead><tr><Head vi="Tiêu chí / Criteria" />{slots.map((_, i) => <Head key={i} vi={`Nhà cung cấp ${i + 1}`} en={`Supplier ${i + 1}`} />)}</tr></thead>
+          <colgroup><col className="w-[22%]" />{sheet.rows.map((_, i) => <col key={i} />)}</colgroup>
+          <thead><tr><Head vi="Tiêu chí / Criteria" />{sheet.rows.map((_, i) => <Head key={i} vi={`Nhà cung cấp ${i + 1}`} en={`Supplier ${i + 1}`} />)}</tr></thead>
           <tbody>
-            <tr><Lbl vi="Tên nhà cung cấp" en="Supplier name" />{slots.map((q, i) => (
-              <Val key={i} className={q && q.id === selectedId ? "bg-emerald-50" : undefined}>
-                {q ? <>{q.supplier?.name}{q.id === selectedId ? <span className="ml-1 inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-700"><CheckCircle2 className="size-3" />{t("selected")}</span> : null}</>
-                  : canEdit && items.length && i === firstEmpty ? <button type="button" className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline" onClick={() => setEditing("new")}><Plus className="size-4" />{t("addSupplier")}</button> : null}
-              </Val>))}</tr>
-            <tr><Lbl vi="Tổng thanh toán (VND)" en="Total payable" />{slots.map((q, i) => <Val key={i} className="text-right tabular-nums">{q ? <Money value={q.total_payable} unit={false} /> : null}</Val>)}</tr>
-            <tr><Lbl vi="Ngày dự kiến giao" en="Expected delivery date" />{slots.map((q, i) => <Val key={i}>{q?.delivery_lead_time}</Val>)}</tr>
-            <tr><Lbl vi="Ghi chú" en="Note" />{slots.map((q, i) => <Val key={i} className="whitespace-pre-line">{q ? [q.payment_terms ? `TT: ${q.payment_terms}` : "", q.notes ?? ""].filter(Boolean).join("\n") : null}</Val>)}</tr>
-            {canEdit && quotations.length ? (
-              <tr><Lbl vi="Thao tác" en="Actions" />{slots.map((q, i) => (
-                <Val key={i}>{q ? (
-                  <div className="flex flex-wrap gap-1">
-                    <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setEditing(q)}><Pencil />{tc("edit")}</Button>
-                    <Button size="sm" variant="ghost" className="h-7 px-2" disabled={pending} onClick={() => withLock((l) => deleteQuotationAction(requestId, l, q.id))} aria-label={`${t("deleteQuotation")} ${i + 1}`}><Trash2 /></Button>
-                    <Button size="sm" variant={q.id === selectedId ? "subtle" : "outline"} className="h-7 px-2" onClick={() => setSelecting(q)}>{q.id === selectedId ? t("confirmSelection") : t("select")}</Button>
-                  </div>) : null}</Val>))}</tr>
-            ) : null}
+            <tr><Lbl vi="Tên nhà cung cấp" en="Supplier name" />{sheet.rows.map((r, i) => (
+              <EditCell key={i} className={sheet.selected === i && r.supplier_name.trim() ? "bg-emerald-50" : undefined}>
+                <input className={cellInput} list="fpi-suppliers" aria-label={`Tên nhà cung cấp ${i + 1}`} disabled={dis} maxLength={200}
+                  value={r.supplier_name} onChange={(e) => setRow(i, { supplier_name: e.target.value })} />
+              </EditCell>))}</tr>
+            <tr><Lbl vi="Tổng thanh toán (VND)" en="Total payable" />{sheet.rows.map((r, i) => (
+              <EditCell key={i}><input className={`${cellInput} text-right tabular-nums`} inputMode="numeric" aria-label={`Tổng thanh toán ${i + 1}`} disabled={dis}
+                value={fmt(r.total)} onChange={(e) => setRow(i, { total: digits(e.target.value).slice(0, 15) })} /></EditCell>))}</tr>
+            <tr><Lbl vi="Ngày dự kiến giao" en="Expected delivery date" />{sheet.rows.map((r, i) => (
+              <EditCell key={i}><input className={cellInput} aria-label={`Ngày dự kiến giao ${i + 1}`} disabled={dis} maxLength={200} placeholder={dis ? "" : "VD: 3 ngày"}
+                value={r.delivery} onChange={(e) => setRow(i, { delivery: e.target.value })} /></EditCell>))}</tr>
+            <tr><Lbl vi="Ghi chú" en="Note" />{sheet.rows.map((r, i) => (
+              <EditCell key={i}><input className={cellInput} aria-label={`Ghi chú ${i + 1}`} disabled={dis} maxLength={1000} placeholder={dis ? "" : "VD: Công nợ 30 ngày"}
+                value={r.note} onChange={(e) => setRow(i, { note: e.target.value })} /></EditCell>))}</tr>
             <tr><Val colSpan={cols + 1} className="text-xs italic">So sánh tối thiểu 2 báo giá dưới 50 triệu hoặc 3 báo giá từ 50 triệu.<br />Compare at least 2 quotes below VND 50m or 3 quotes from VND 50m.
-              <span className={comparable >= required || exc.on ? "ml-2 not-italic font-semibold text-emerald-700" : "ml-2 not-italic font-semibold text-amber-700"}>({t("count", { count: comparable, required })})</span></Val></tr>
-            <tr><Lbl vi="Nhà cung cấp đề xuất" en="Recommended supplier" /><Val colSpan={cols}>{selected ? `Nhà cung cấp ${selIdx + 1} / Supplier ${selIdx + 1}: ${selected.supplier?.name ?? ""}` : <span className="text-amber-700">{t("notConfirmed")}</span>}</Val></tr>
-            <tr><Lbl vi="Lý do lựa chọn /" en="Reason for selection" /><Val colSpan={cols}>{selected ? selectionReason : ""}</Val></tr>
-            <tr><Lbl vi="Tổng tiền báo giá /" en="Proposed total" /><Val colSpan={cols} className="font-bold">{selected ? <Money value={selected.total_payable} /> : null}</Val></tr>
+              <span className={comparable >= required || exc.on ? "ml-2 not-italic font-semibold text-emerald-700" : "ml-2 not-italic font-semibold text-amber-700"}>({t("count", { count: comparable, required })})</span>
+              {canEdit && cols < 6 ? <button type="button" className="ml-3 inline-flex items-center gap-1 not-italic text-emerald-700 hover:underline" onClick={() => setSheet((c) => ({ ...c, rows: [...c.rows, blank()] }))}><Plus className="size-3.5" />{t("addColumn")}</button> : null}
+            </Val></tr>
+            <tr><Lbl vi="Nhà cung cấp đề xuất" en="Recommended supplier" htmlFor="q-selected" />
+              <EditCell colSpan={cols}>
+                <select id="q-selected" className={cellInput} disabled={dis} value={sheet.selected ?? ""}
+                  onChange={(e) => setSheet((c) => ({ ...c, selected: e.target.value === "" ? null : Number(e.target.value) }))}>
+                  <option value="">{dis ? "" : t("chooseRecommended")}</option>
+                  {filled.map(({ r, i }) => <option key={i} value={i}>{`Nhà cung cấp ${i + 1} / Supplier ${i + 1}: ${r.supplier_name}`}</option>)}
+                </select>
+              </EditCell></tr>
+            <tr><Lbl vi="Lý do lựa chọn /" en="Reason for selection" htmlFor="q-reason" />
+              <EditCell colSpan={cols}><input id="q-reason" className={cellInput} disabled={dis} maxLength={1000} value={sheet.reason}
+                onChange={(e) => setSheet((c) => ({ ...c, reason: e.target.value }))} /></EditCell></tr>
+            <tr><Lbl vi="Tổng tiền báo giá /" en="Proposed total" /><Val colSpan={cols} className="text-right font-bold tabular-nums">{selTotal ? <Money value={selTotal} /> : null}</Val></tr>
           </tbody>
         </table>
+        <datalist id="fpi-suppliers">{suppliers.map((s) => <option key={s.id} value={s.name} />)}</datalist>
       </div>
-      {confirmedAt ? <p className="text-xs text-green-700">✓ {t("confirmedBy", { time: new Date(confirmedAt).toLocaleString() })}</p> : null}
-      <p className="text-xs text-muted-foreground">{t("attachmentHint")} {t("backendCalc")}</p>
+      {confirmedAt && sheet.selected !== null ? <p className="text-xs text-green-700">✓ {t("confirmedBy", { time: new Date(confirmedAt).toLocaleString() })}</p>
+        : canEdit ? <p className="text-xs text-amber-700">{t("selectHint")}</p> : null}
+      <p className="text-xs text-muted-foreground">{t("attachmentHint")}</p>
         {canException ? (
           <div className="rounded-md border border-border p-3">
             <label className="flex items-center gap-2 text-sm font-medium">
@@ -103,141 +150,10 @@ export function QuotationsEditor({ requestId, companyId, items, quotations, supp
               </div>
             ) : null}
             {(exc.on !== exception || exc.reason !== exceptionReason) ? (
-              <Button size="sm" className="mt-2" disabled={pending || (exc.on && exc.reason.trim().length < 10)} onClick={() => withLock((l) => setQuotationExceptionAction(requestId, l, exc.on, exc.reason), tc("saved"))}>{tc("save")}</Button>
+              <Button size="sm" className="mt-2" disabled={pending || (exc.on && exc.reason.trim().length < 10)} onClick={exceptionSave}>{tc("save")}</Button>
             ) : null}
           </div>
         ) : null}
-
-      {editing ? (
-        <QuotationDialog key={editing === "new" ? "new" : editing.id} quotation={editing === "new" ? null : editing} items={items} suppliers={suppliers} companyId={companyId}
-          pending={pending} onClose={() => setEditing(null)}
-          onSave={(payload) => withLock((l) => saveQuotationAction(requestId, l, payload), tc("saved"), () => setEditing(null))} />
-      ) : null}
-
-      <SelectDialog q={selecting} initialReason={selecting?.id === selectedId ? selectionReason : ""} pending={pending} onClose={() => setSelecting(null)}
-        onConfirm={(reason) => selecting && withLock((l) => confirmSupplierAction(requestId, l, selecting.id, reason), t("selected"), () => setSelecting(null))} />
     </div>
-  );
-}
-
-function SelectDialog({ q, initialReason, pending, onClose, onConfirm }: { q: Quotation | null; initialReason: string; pending: boolean; onClose: () => void; onConfirm: (r: string) => void }) {
-  const t = useTranslations("quotation");
-  const tc = useTranslations("common");
-  const [reason, setReason] = useState(initialReason);
-  return (
-    <Dialog open={!!q} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={t("confirmSelection")} description={q?.supplier?.name}>
-        <Field label={t("selectionReason")} htmlFor="sel-reason">
-          <Textarea id="sel-reason" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
-        </Field>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>{tc("cancel")}</Button>
-          <Button disabled={pending || reason.trim().length < 3} onClick={() => onConfirm(reason.trim())}>{tc("confirm")}</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function QuotationDialog({ quotation, items, suppliers, companyId, pending, onClose, onSave }: {
-  quotation: Quotation | null; items: Item[]; suppliers: Supplier[]; companyId: string; pending: boolean; onClose: () => void; onSave: (p: unknown) => void;
-}) {
-  const t = useTranslations("quotation");
-  const tf = useTranslations("form");
-  const ts = useTranslations("supplier");
-  const tc = useTranslations("common");
-  const errorText = useErrorText();
-  const [list, setList] = useState(suppliers);
-  const [newSup, setNewSup] = useState<{ name: string; contact_name: string; phone: string } | null>(null);
-  const [f, setF] = useState(() => ({
-    supplier_id: quotation?.supplier_id ?? "", quotation_ref: quotation?.quotation_ref ?? "", quotation_date: quotation?.quotation_date ?? "",
-    contact_info: quotation?.contact_info ?? "", delivery_lead_time: quotation?.delivery_lead_time ?? "", payment_terms: quotation?.payment_terms ?? "",
-    warranty: quotation?.warranty ?? "", freight_cost: quotation?.freight_cost ?? "0", other_cost: quotation?.other_cost ?? "0", vat_rate: quotation?.vat_rate ?? "8",
-    is_comparable: quotation?.is_comparable ?? true, notes: quotation?.notes ?? "",
-    prices: Object.fromEntries(items.map((i) => [i.id, quotation?.items.find((x) => x.pr_item_id === i.id)?.unit_price ?? "0"])) as Record<string, string>,
-  }));
-  const num = (s: string) => s.replace(/[^\d.]/g, "");
-  const set = (k: keyof typeof f, val: unknown) => setF((c) => ({ ...c, [k]: val }));
-  let sub = BigInt(0);
-  for (const i of items) { try { sub += lineSubtotal(i.quantity, f.prices[i.id] || 0); } catch { /* ignore */ } }
-  const base = sub + BigInt(Math.round(Number(f.freight_cost || 0))) + BigInt(Math.round(Number(f.other_cost || 0)));
-  let vat = BigInt(0); try { vat = vatAmount(base, f.vat_rate || 0); } catch { /* ignore */ }
-  const [creating, setCreating] = useState(false);
-
-  async function createSupplier() {
-    if (!newSup || newSup.name.trim().length < 2) return;
-    setCreating(true);
-    const r = await upsertSupplierAction(companyId, null, { name: newSup.name.trim(), contact_name: newSup.contact_name, phone: newSup.phone });
-    setCreating(false);
-    if (!r.ok) { toast.error(errorText(r.error)); return; }
-    setList((l) => [...l, { id: r.data, name: newSup.name.trim() }]);
-    set("supplier_id", r.data);
-    setNewSup(null);
-  }
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-3xl" title={quotation ? t("editQuotation") : t("addSupplier")}>
-        <div className="grid max-h-[70vh] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
-          <Field label={t("supplier")} htmlFor="q-sup" className="sm:col-span-2">
-            <div className="flex gap-2">
-              <NativeSelect id="q-sup" value={f.supplier_id} onChange={(e) => set("supplier_id", e.target.value)}>
-                <option value="">{tf("selectSupplier")}</option>
-                {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </NativeSelect>
-              <Button type="button" variant="outline" onClick={() => setNewSup(newSup ? null : { name: "", contact_name: "", phone: "" })}><Plus />{t("newSupplier")}</Button>
-            </div>
-          </Field>
-          {newSup ? (
-            <div className="grid gap-2 rounded-md bg-subtle p-3 sm:col-span-2 sm:grid-cols-3">
-              <Input aria-label={ts("name")} placeholder={ts("name")} value={newSup.name} onChange={(e) => setNewSup({ ...newSup, name: e.target.value })} />
-              <Input aria-label={ts("contactName")} placeholder={ts("contactName")} value={newSup.contact_name} onChange={(e) => setNewSup({ ...newSup, contact_name: e.target.value })} />
-              <div className="flex gap-2">
-                <Input aria-label={ts("phone")} placeholder={ts("phone")} value={newSup.phone} onChange={(e) => setNewSup({ ...newSup, phone: e.target.value })} />
-                <Button type="button" disabled={creating || newSup.name.trim().length < 2} onClick={createSupplier}>{tc("add")}</Button>
-              </div>
-            </div>
-          ) : null}
-          <Field label={t("quotationRef")} htmlFor="q-ref"><Input id="q-ref" value={f.quotation_ref} maxLength={100} onChange={(e) => set("quotation_ref", e.target.value)} /></Field>
-          <Field label={t("quotationDate")} htmlFor="q-date"><Input id="q-date" type="date" value={f.quotation_date} onChange={(e) => set("quotation_date", e.target.value)} /></Field>
-          <Field label={t("contact")} htmlFor="q-contact"><Input id="q-contact" value={f.contact_info} maxLength={300} onChange={(e) => set("contact_info", e.target.value)} /></Field>
-          <Field label={t("leadTime")} htmlFor="q-lead"><Input id="q-lead" value={f.delivery_lead_time} maxLength={200} onChange={(e) => set("delivery_lead_time", e.target.value)} /></Field>
-          <Field label={t("paymentTerms")} htmlFor="q-terms"><Input id="q-terms" value={f.payment_terms} maxLength={300} onChange={(e) => set("payment_terms", e.target.value)} /></Field>
-          <Field label={t("warranty")} htmlFor="q-war"><Input id="q-war" value={f.warranty} maxLength={300} onChange={(e) => set("warranty", e.target.value)} /></Field>
-
-          <div className="sm:col-span-2">
-            <Label>{t("itemPrices")}</Label>
-            <div className="mt-1 flex flex-col gap-1.5">
-              {items.map((i) => (
-                <div key={i.id} className="grid grid-cols-[1fr_7rem_9rem] items-center gap-2 text-sm">
-                  <span className="truncate">{i.line_no}. {i.item_name} <span className="text-muted-foreground">({Number(i.quantity).toLocaleString()} {i.unit})</span></span>
-                  <Input aria-label={`${tf("unitPrice")} ${i.item_name}`} inputMode="decimal" className="text-right" value={f.prices[i.id]} onChange={(e) => set("prices", { ...f.prices, [i.id]: num(e.target.value) })} />
-                  <Money value={(() => { try { return lineSubtotal(i.quantity, f.prices[i.id] || 0).toString(); } catch { return "0"; } })()} unit={false} className="text-right" />
-                </div>
-              ))}
-            </div>
-          </div>
-          <Field label={t("freight")} htmlFor="q-fr"><Input id="q-fr" inputMode="numeric" className="text-right" value={f.freight_cost} onChange={(e) => set("freight_cost", num(e.target.value))} /></Field>
-          <Field label={t("otherCost")} htmlFor="q-oc"><Input id="q-oc" inputMode="numeric" className="text-right" value={f.other_cost} onChange={(e) => set("other_cost", num(e.target.value))} /></Field>
-          <Field label={t("vatRate")} htmlFor="q-vat"><Input id="q-vat" inputMode="decimal" className="text-right" value={f.vat_rate} onChange={(e) => set("vat_rate", num(e.target.value))} /></Field>
-          <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={f.is_comparable} onChange={(e) => set("is_comparable", e.target.checked)} />{t("comparable")}</label>
-          <Field label={tc("notes")} htmlFor="q-notes" className="sm:col-span-2"><Textarea id="q-notes" value={f.notes} maxLength={1000} onChange={(e) => set("notes", e.target.value)} /></Field>
-          <dl className="grid grid-cols-3 gap-2 rounded-md bg-subtle p-3 text-sm sm:col-span-2">
-            <div><dt className="text-xs text-muted-foreground">{t("subtotal")}</dt><dd><Money value={sub.toString()} /></dd></div>
-            <div><dt className="text-xs text-muted-foreground">{t("vatAmount")}</dt><dd><Money value={vat.toString()} /></dd></div>
-            <div><dt className="text-xs text-muted-foreground">{t("totalPayable")}</dt><dd className="font-semibold"><Money value={(base + vat).toString()} /></dd></div>
-          </dl>
-        </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>{tc("cancel")}</Button>
-          <Button disabled={pending || !f.supplier_id} onClick={() => onSave({
-            ...(quotation ? { id: quotation.id } : {}), supplier_id: f.supplier_id, quotation_ref: f.quotation_ref, quotation_date: f.quotation_date,
-            contact_info: f.contact_info, delivery_lead_time: f.delivery_lead_time, payment_terms: f.payment_terms, warranty: f.warranty,
-            freight_cost: f.freight_cost || "0", other_cost: f.other_cost || "0", vat_rate: f.vat_rate || "0", is_comparable: f.is_comparable, notes: f.notes,
-            items: items.map((i) => ({ pr_item_id: i.id, unit_price: f.prices[i.id] || "0" })),
-          })}>{pending ? tc("saving") : tc("save")}</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }

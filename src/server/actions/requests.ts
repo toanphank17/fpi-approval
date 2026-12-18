@@ -237,3 +237,14 @@ export async function deleteRequestAction(requestId: string, reason: string): Pr
   revalidatePath("/admin/requests");
   return { ok: true, data: r.data.request_no };
 }
+
+const sheetRow = z.object({ id: uuid.optional().or(z.literal("")), supplier_name: text(200), total: z.string().max(30), delivery: text(200), note: text(1000) });
+const quotationSheet = z.object({ rows: z.array(sheetRow).max(10), selected: z.number().int().min(0).max(9).nullable(), reason: text(1000) }).strict();
+
+/** Saves the whole quotation comparison table (entered cell by cell, like the Excel form). Returns the new lock version. */
+export async function saveQuotationSheetAction(requestId: string, lockVersion: number, sheet: unknown): Promise<ActionResult<{ lock: number; ids: (string | null)[] }>> {
+  const p = quotationSheet.safeParse(sheet);
+  if (!uuid.safeParse(requestId).success || !p.success) return bad(p.error?.issues[0]?.path.join("."));
+  const r = await rpc<{ lock: number; ids: (string | null)[] }>("save_quotation_sheet", { p_request: requestId, p_lock_version: lockVersion, p_sheet: p.data });
+  return r.ok ? { ok: true, data: r.data } : r;
+}

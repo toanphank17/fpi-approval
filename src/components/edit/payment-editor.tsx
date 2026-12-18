@@ -56,7 +56,7 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
     if (r.ok) router.refresh();
     return r;
   }, [requestId, fieldsKey, router]);
-  const auto = useAutosave(v, lockVersion, save, anyEditable);
+  const auto = useAutosave(v, lockVersion, save, anyEditable, 1500, bus);
   useEffect(() => bus.register({ flush: auto.flush, getLock: auto.getLock }), [bus, auto.flush, auto.getLock]);
   // Rows saved on the server get ids; adopt them after a refresh so later saves update instead of re-inserting.
   const [seenItems, setSeenItems] = useState(initial.items);

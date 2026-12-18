@@ -113,6 +113,7 @@ const en: Messages = {
     deleteQuotation: "Delete quotation", itemPrices: "Unit price per item", noItems: "Enter the item list before adding quotations.",
     empty: "No quotations yet.", newSupplier: "New supplier", exception: "Missing-quotation exception", exceptionHint: "Only when company policy allows it. Exceptions are clearly shown to approvers.",
     exceptionReason: "Exception reason (min. 10 characters)", exceptionDisabled: "Company policy currently does not allow missing-quotation exceptions.",
+    addColumn: "Add supplier column", chooseRecommended: "— Choose the recommended supplier —", selectHint: "Choose the recommended supplier and enter a reason (3+ characters) to confirm.",
     attachmentHint: "Attach the quotation files under Documents (category: Supplier quotation).", backendCalc: "Totals are calculated by the server.",
   },
   supplier: {
