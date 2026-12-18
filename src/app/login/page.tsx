@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/misc";
 
 const DEMO_ACCOUNTS = [
   ["requester", "Requester (Đại Phát)"], ["pm", "Project Manager → Requester"], ["deputy", "Deputy Director"],
-  ["accountant", "Factory Accountant"], ["fm", "Factory Manager"], ["fpiteam", "FPI Team / FC"], ["fpidirector", "FPI Director"],
+  ["accountant", "Factory Accountant"], ["fm", "Factory Manager"], ["fpiteam", "FPI (FC)"], ["fpidirector", "FPI Director"],
   ["dpdirector", "Đại Phát Director"], ["storekeeper", "Storekeeper"], ["qc", "Quality Control"], ["viewer", "Viewer"],
   ["auditor", "Auditor"], ["admin", "Admin"], ["superadmin", "Super Admin"],
 ] as const;

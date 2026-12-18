@@ -174,7 +174,7 @@ const en: Messages = {
   catalog: {
     quotationsDesc: "All supplier quotations in purchase requests you can view.", request: "Request", selected: "Selected", comparable: "Comparable",
     poDesc: "Approved purchase requests and issued PO numbers, with amounts already requested for payment.", poMissing: "PO not issued", linkedPayments: "Requested for payment",
-    recordsDesc: "Payment executions under maker–checker control.", postReviewDesc: "FPI Team post-review after purchase/payment execution.",
+    recordsDesc: "Payment executions under maker–checker control.", postReviewDesc: "FPI (FC) post-review after purchase/payment execution.",
     documentsDesc: "Find documents in requests you can view.", approvedDesc: "Locked versions of approved requests.",
     suppliersDesc: "Supplier directory per company.", searchFile: "File name…", searchSupplier: "Name, code or tax code…", edit: "Edit supplier",
     activeOnly: "Active",

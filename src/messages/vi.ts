@@ -172,7 +172,7 @@ const vi = {
   catalog: {
     quotationsDesc: "Tất cả báo giá NCC trong các ĐNMH bạn được xem.", request: "Yêu cầu", selected: "Được chọn", comparable: "Tương đương",
     poDesc: "ĐNMH đã duyệt và số PO đã phát hành, kèm số tiền đã đề nghị thanh toán.", poMissing: "Chưa phát hành PO", linkedPayments: "Đã đề nghị thanh toán",
-    recordsDesc: "Ghi nhận chi tiền theo cơ chế maker–checker.", postReviewDesc: "Hậu kiểm của Nhóm FPI sau khi thực hiện mua/thanh toán.",
+    recordsDesc: "Ghi nhận chi tiền theo cơ chế maker–checker.", postReviewDesc: "FPI (FC) kiểm tra sau khi thực hiện mua/thanh toán.",
     documentsDesc: "Tìm tài liệu trong các yêu cầu bạn được xem.", approvedDesc: "Phiên bản đã khóa của các yêu cầu đã được phê duyệt.",
     suppliersDesc: "Danh mục nhà cung cấp theo công ty.", searchFile: "Tên file…", searchSupplier: "Tên, mã hoặc MST…", edit: "Sửa nhà cung cấp",
     activeOnly: "Đang hoạt động",
