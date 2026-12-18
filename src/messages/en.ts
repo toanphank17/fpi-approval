@@ -180,7 +180,7 @@ const en: Messages = {
     activeOnly: "Active",
   },
   postReview: {
-    title: "Post-Review & Exceptions", pending: "Pending post-review", ok: "OK", exception: "Exception", complete: "Complete post-review", result: "Result",
+    title: "Post-Review & Exceptions", pending: "Pending FC check", ok: "Checked – OK", exception: "Exception", complete: "Complete post-review", result: "Result",
     note: "Remarks", reviewedBy: "Reviewed by", empty: "No post-review items.", exceptionsOnly: "Exceptions only",
   },
   notifications: {

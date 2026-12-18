@@ -178,7 +178,7 @@ const vi = {
     activeOnly: "Đang hoạt động",
   },
   postReview: {
-    title: "Hậu kiểm & ngoại lệ", pending: "Chờ hậu kiểm", ok: "Đạt", exception: "Ngoại lệ", complete: "Hoàn tất hậu kiểm", result: "Kết quả",
+    title: "Hậu kiểm & ngoại lệ", pending: "Chờ FC kiểm tra", ok: "Đã kiểm tra – Đạt", exception: "Ngoại lệ", complete: "Hoàn tất hậu kiểm", result: "Kết quả",
     note: "Nhận xét", reviewedBy: "Người hậu kiểm", empty: "Không có mục hậu kiểm.", exceptionsOnly: "Chỉ ngoại lệ",
   },
   notifications: {

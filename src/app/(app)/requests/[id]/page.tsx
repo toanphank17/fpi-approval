@@ -233,6 +233,15 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
 
         <aside className="order-1 flex flex-col gap-4 lg:order-2">
           {decision ? <Card className="border-accent"><CardContent>{decision}</CardContent></Card> : null}
+          {b.postReviews[0]?.status === "pending" && hasPerm(session, "post_review.perform") ? (
+            <Card className="border-accent">
+              <CardHeader><CardTitle>{t("postReview")}</CardTitle></CardHeader>
+              <CardContent className="flex flex-col gap-2">
+                <p className="text-xs text-muted-foreground">{t("postReviewNote")}</p>
+                <PostReviewPanel requestId={r.id} review={b.postReviews[0]} canComplete />
+              </CardContent>
+            </Card>
+          ) : null}
           {isRequesterEditing ? (
             <Card><CardContent className="flex flex-col gap-2">
               {b.submission?.errors?.length ? (
