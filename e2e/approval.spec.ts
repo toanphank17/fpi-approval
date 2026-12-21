@@ -1,31 +1,31 @@
 import { expect, test } from "@playwright/test";
-import { requestByNo, signIn } from "./helpers";
+import { requestByNo, signIn, SEED_DAY } from "./helpers";
 
 test("factory manager approves a Route A purchase request from the inbox", async ({ page }) => {
-  const req = await requestByNo("ĐNMH_26/12/18_03"); // 49,999,999 VND, Route A, pending FM
+  const req = await requestByNo(`ĐNMH_${SEED_DAY}_03`); // 49,999,999 VND, Route A, pending FM
   expect(req.status).toBe("pending_approval");
   await signIn(page, "fm");
   await page.goto("/inbox");
-  await page.getByRole("link", { name: "ĐNMH_26/12/18_03" }).click();
+  await page.getByRole("link", { name: `ĐNMH_${SEED_DAY}_03` }).click();
   await expect(page).toHaveURL(new RegExp(req.id));
   const panel = page.getByTestId("decision-panel");
   await panel.getByRole("button", { name: "Phê duyệt" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("ĐNMH_26/12/18_03");
+  await expect(dialog).toContainText(`ĐNMH_${SEED_DAY}_03`);
   await dialog.getByRole("button", { name: "Xác nhận" }).click();
-  await expect.poll(async () => (await requestByNo("ĐNMH_26/12/18_03")).status).toBe("approved");
+  await expect.poll(async () => (await requestByNo(`ĐNMH_${SEED_DAY}_03`)).status).toBe("approved");
   await page.reload();
   await expect(page.getByText("Đã duyệt").first()).toBeVisible();
 });
 
 test("PDF of a request that is not fully approved is marked not-final; approved one carries a QR verification", async ({ page }) => {
   await signIn(page, "fpiteam");
-  const pending = await requestByNo("ĐNMH_26/12/18_02");
+  const pending = await requestByNo(`ĐNMH_${SEED_DAY}_02`);
   const r1 = await page.request.get(`/api/requests/${pending.id}/pdf?kind=form`);
   expect(r1.status()).toBe(200);
   expect(r1.headers()["content-type"]).toBe("application/pdf");
   expect(r1.headers()["x-fpi-document-state"]).toBe("not-final");
-  const done = await requestByNo("ĐNMH_26/12/18_01");
+  const done = await requestByNo(`ĐNMH_${SEED_DAY}_01`);
   const r2 = await page.request.get(`/api/requests/${done.id}/pdf?kind=package`);
   expect(r2.headers()["x-fpi-document-state"]).toBe("final");
   expect((await r2.body()).subarray(0, 5).toString()).toBe("%PDF-");

@@ -43,3 +43,10 @@ export async function requestByNo(no: string) {
   const [r] = await sql<ReqRow>("select id, status, current_revision from requests where request_no = $1", [no]);
   return r;
 }
+
+/** Request numbers carry the seeding date (yy/mm/dd, Vietnam time); the seed is loaded on the day of the test run. */
+export const SEED_DAY = process.env.E2E_SEED_DAY ?? (() => {
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Ho_Chi_Minh", year: "2-digit", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const g = (t: string) => p.find((x) => x.type === t)!.value;
+  return `${g("year")}/${g("month")}/${g("day")}`;
+})();
