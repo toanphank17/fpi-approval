@@ -7,6 +7,7 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { DateText } from "@/components/money";
 import { StatusBadge, TypeBadge } from "@/components/requests/badges";
 import { DeleteRequestButton } from "@/components/delete-request-button";
+import { TestCasesButton } from "@/components/admin/test-cases-button";
 
 type Row = { id: string; request_no: string; title: string; request_type: string; status: string; requester: string | null; company: string | null; created_at: string };
 
@@ -22,6 +23,7 @@ export default async function AdminRequestsPage() {
     <>
       <PageHeader title={t("requestsTitle")} description={tc("results", { count: rows.length })} />
       <Alert tone="warning" className="mb-3">{t("requestsNote")}</Alert>
+      <Card className="mb-3 p-4"><TestCasesButton /></Card>
       {error ? <Alert tone="error" className="mb-3">{error.message}</Alert> : null}
       <Card>
         {rows.length === 0 ? <EmptyState title={t("requestsEmpty")} /> : (
