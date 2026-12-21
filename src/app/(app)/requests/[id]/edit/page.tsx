@@ -39,7 +39,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
   const [{ data: suppliers }, { data: purchases }, { data: settings }] = await Promise.all([
     supabase.from("suppliers").select("id, name, bank_account_no, bank_name").eq("company_id", companyId).eq("is_active", true).order("name"),
     isPurchase ? Promise.resolve({ data: [] }) : supabase.from("requests").select("id, request_no, title, total_amount, classification")
-      .eq("request_type", "purchase").eq("company_id", companyId).in("status", ["approved", "in_execution", "completed"]).order("created_at", { ascending: false }).limit(200),
+      .eq("request_type", "purchase").eq("company_id", companyId).eq("requester_id", r.requester_id).in("status", ["approved", "in_execution", "completed"]).order("created_at", { ascending: false }).limit(200),
     supabase.from("system_settings").select("key, value").in("key", ["routine_threshold_vnd", "min_quotations_below", "min_quotations_at_or_above"]),
   ]);
   const setting = (k: string, d: number) => Number((settings ?? []).find((s) => s.key === k)?.value ?? d);

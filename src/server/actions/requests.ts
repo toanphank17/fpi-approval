@@ -254,10 +254,12 @@ export async function createPaymentFromPurchaseAction(purchaseId: string): Promi
   if (!uuid.safeParse(purchaseId).success) return bad();
   const supabase = await createClient();
   const { data: p } = await supabase.from("requests")
-    .select("id, request_no, title, company_id, department_id, classification, total_amount, status, request_type")
+    .select("id, request_no, title, company_id, department_id, classification, total_amount, status, request_type, requester_id")
     .eq("id", purchaseId).maybeSingle();
   if (!p || p.request_type !== "purchase") return { ok: false, error: { code: "NOT_FOUND" } };
   if (!["approved", "in_execution", "completed"].includes(p.status)) return { ok: false, error: { code: "INVALID_STATE" } };
+  const { data: me } = await supabase.auth.getUser();
+  if (p.requester_id !== me.user?.id) return { ok: false, error: { code: "PURCHASE_NOT_YOURS" } };
   // the recommended supplier becomes the beneficiary
   const { data: pr } = await supabase.from("purchase_requests").select("selected_quotation_id").eq("request_id", p.id).maybeSingle();
   const { data: q } = pr?.selected_quotation_id

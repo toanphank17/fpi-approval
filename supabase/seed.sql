@@ -2,6 +2,9 @@
 -- All demo e-mail addresses use the reserved .test TLD and are flagged is_demo, so they are never delivered.
 -- Demo password for every account: Demo@123456  (see README "Demo accounts")
 
+-- some demo payments are tied to another person's purchase; the own-purchase rule is switched back on at the end
+update public.system_settings set value = 'false'::jsonb where key = 'payment_own_purchase_only';
+
 -- ---------------------------------------------------------------------------
 -- Departments & positions
 -- ---------------------------------------------------------------------------
@@ -322,3 +325,4 @@ update public.approval_tasks set due_at = now() - interval '6 hours', created_at
 where id = (select t.id from public.approval_tasks t join public.requests r on r.id = t.request_id
             where t.status = 'pending' and r.title like 'Máy nén khí%' limit 1);
 select set_config('request.jwt.claims', '', false);
+update public.system_settings set value = 'true'::jsonb where key = 'payment_own_purchase_only';

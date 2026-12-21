@@ -99,7 +99,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
               {pdfLinks.map((k) => <DropdownItem key={k} asChild><a href={`/api/requests/${r.id}/pdf?kind=${k}`} target="_blank" rel="noopener">{pdfLabel[k]}</a></DropdownItem>)}
             </DropdownContent>
           </Dropdown>
-          {isPurchase && ["approved", "in_execution", "completed"].includes(r.status) && hasPerm(session, "request.create") ? <CreatePaymentButton purchaseId={r.id} /> : null}
+          {isPurchase && ["approved", "in_execution", "completed"].includes(r.status) && r.requester_id === session.userId && hasPerm(session, "request.create") ? <CreatePaymentButton purchaseId={r.id} /> : null}
           {hasPerm(session, "request.create") ? (
             <form action={duplicateFormAction.bind(null, r.id)}><Button size="sm" variant="ghost" type="submit" title={t("duplicate")}><Copy /><span className="hidden sm:inline">{tc("copy")}</span></Button></form>
           ) : null}
