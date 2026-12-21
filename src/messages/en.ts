@@ -23,7 +23,7 @@ const en: Messages = {
   },
   nav: {
     workspace: "Workspace", purchasing: "Purchase requests", finance: "Payment requests", documents: "Process & documents", administration: "Administration",
-    newPurchase: "New purchase request", newPayment: "New payment request", process: "Approval process map", manageRequests: "Manage / delete requests",
+    archive: "Google Drive archive", newPurchase: "New purchase request", newPayment: "New payment request", process: "Approval process map", manageRequests: "Manage / delete requests",
     dashboard: "Dashboard", inbox: "Approval Inbox", myRequests: "My Requests", allRequests: "All Requests", notifications: "Notifications",
     purchaseRequests: "All purchase requests", quotations: "Supplier Quotations", suppliers: "Supplier Management", poReferences: "PO References",
     paymentRequests: "All payment requests", paymentRecords: "Payment Records", postReview: "Post-Review & Exceptions",

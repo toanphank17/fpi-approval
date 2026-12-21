@@ -21,7 +21,7 @@ const vi = {
   },
   nav: {
     workspace: "Làm việc", purchasing: "Đề nghị mua sắm", finance: "Đề nghị thanh toán", documents: "Quy trình & tài liệu", administration: "Quản trị",
-    newPurchase: "Tạo đề nghị mua sắm", newPayment: "Tạo đề nghị thanh toán", process: "Sơ đồ quy trình duyệt", manageRequests: "Quản lý / xóa đề nghị",
+    archive: "Lưu trữ Google Drive", newPurchase: "Tạo đề nghị mua sắm", newPayment: "Tạo đề nghị thanh toán", process: "Sơ đồ quy trình duyệt", manageRequests: "Quản lý / xóa đề nghị",
     dashboard: "Tổng quan", inbox: "Hộp duyệt", myRequests: "Yêu cầu của tôi", allRequests: "Tất cả yêu cầu", notifications: "Thông báo",
     purchaseRequests: "Danh sách đề nghị mua sắm", quotations: "Báo giá NCC", suppliers: "Danh mục nhà cung cấp", poReferences: "Tham chiếu PO",
     paymentRequests: "Danh sách đề nghị thanh toán", paymentRecords: "Ghi nhận thanh toán", postReview: "Hậu kiểm & ngoại lệ",

@@ -15,6 +15,9 @@ const schema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   SMTP_SECURE: z.enum(["true", "false"]).optional(),
   CRON_SECRET: z.string().min(16).optional(),
+  // Google Drive archive (OAuth client of a Google Cloud project; the account itself is connected from Admin > Drive archive)
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
   DEMO_MODE: z.enum(["true", "false"]).default("false"),
 });
 

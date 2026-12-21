@@ -35,6 +35,7 @@ export const NAV: NavSection[] = [
     { key: "workflows", href: "/admin/workflows", icon: "Settings2", any: ["admin.workflow"] },
     { key: "rules", href: "/admin/rules", icon: "GitBranch", any: ["admin.workflow"] },
     { key: "audit", href: "/admin/audit", icon: "ScrollText", any: ["audit.view"] },
+    { key: "archive", href: "/admin/archive", icon: "HardDrive", any: ["admin.settings"] },
     { key: "settings", href: "/admin/settings", icon: "Settings", any: ["admin.settings"] },
   ] },
 ];
