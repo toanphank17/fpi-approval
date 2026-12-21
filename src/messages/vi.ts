@@ -243,7 +243,7 @@ const vi = {
     DELIVERY_LOCATION_REQUIRED: "Nhập nơi nhận hàng.", PURPOSE_REQUIRED: "Nhập mục đích mua hàng.", SUPPLIER_NOT_SELECTED: "Chọn NCC đề xuất.",
     SUPPLIER_NOT_CONFIRMED: "Người đề nghị cần xác nhận NCC đề xuất.", QUOTATIONS_INSUFFICIENT: "Chưa đủ báo giá tương đương ({detail}).",
     PAYMENT_PURPOSE_REQUIRED: "Nhập nội dung thanh toán.", BENEFICIARY_REQUIRED: "Nhập đơn vị thụ hưởng.", BANK_DETAILS_REQUIRED: "Nhập số tài khoản và ngân hàng.",
-    INVOICE_REQUIRED: "Thanh toán thường cần số hóa đơn.", DUE_DATE_REQUIRED: "Nhập hạn thanh toán.", AMOUNT_REQUIRED: "Tổng tiền phải lớn hơn 0.",
+    PURCHASE_REFERENCE_REQUIRED: "Chọn đề nghị mua hàng (ĐNMH) đã duyệt mà khoản thanh toán này thuộc về.", INVOICE_REQUIRED: "Thanh toán thường cần số hóa đơn.", DUE_DATE_REQUIRED: "Nhập hạn thanh toán.", AMOUNT_REQUIRED: "Tổng tiền phải lớn hơn 0.",
     DOCUMENTS_MISSING: "Thiếu chứng từ: {detail}.", required: "Bắt buộc", positive: "Phải lớn hơn 0", tooLong: "Quá dài", invalidNumber: "Số không hợp lệ",
     minChars: "Tối thiểu {n} ký tự",
   },

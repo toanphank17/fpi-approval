@@ -248,3 +248,30 @@ export async function saveQuotationSheetAction(requestId: string, lockVersion: n
   const r = await rpc<{ lock: number; ids: (string | null)[]; dups?: number[] }>("save_quotation_sheet", { p_request: requestId, p_lock_version: lockVersion, p_sheet: p.data });
   return r.ok ? { ok: true, data: r.data } : r;
 }
+
+/** "Tạo đề nghị thanh toán" from an approved purchase request: a payment draft already linked to it (Tom, 2026-12-21). */
+export async function createPaymentFromPurchaseAction(purchaseId: string): Promise<ActionResult<string>> {
+  if (!uuid.safeParse(purchaseId).success) return bad();
+  const supabase = await createClient();
+  const { data: p } = await supabase.from("requests")
+    .select("id, request_no, title, company_id, department_id, classification, total_amount, status, request_type")
+    .eq("id", purchaseId).maybeSingle();
+  if (!p || p.request_type !== "purchase") return { ok: false, error: { code: "NOT_FOUND" } };
+  if (!["approved", "in_execution", "completed"].includes(p.status)) return { ok: false, error: { code: "INVALID_STATE" } };
+  // the recommended supplier becomes the beneficiary
+  const { data: pr } = await supabase.from("purchase_requests").select("selected_quotation_id").eq("request_id", p.id).maybeSingle();
+  const { data: q } = pr?.selected_quotation_id
+    ? await supabase.from("supplier_quotations").select("supplier_id").eq("id", pr.selected_quotation_id).maybeSingle() : { data: null };
+  const { data: supplier } = q?.supplier_id ? await supabase.from("suppliers").select("id, name").eq("id", q.supplier_id).maybeSingle() : { data: null };
+  const created = await rpc<string>("create_request", { p_type: "payment", p_company: p.company_id, p_department: p.department_id,
+    p_title: `Thanh toán: ${p.title}`.slice(0, 200), p_classification: p.classification });
+  if (!created.ok) return created;
+  const { data: lock } = await supabase.from("requests").select("lock_version").eq("id", created.data).single();
+  const saved = await rpc<number>("save_payment_request", { p_request: created.data, p_lock_version: lock?.lock_version ?? 0, p_data: {
+    related_purchase_request_id: p.id, payment_type: "regular", payment_method: "bank_transfer",
+    ...(supplier ? { supplier_id: supplier.id, beneficiary_name: supplier.name } : {}),
+    items: [{ description: `Thanh toán theo ${p.request_no}`, amount: String(Math.round(Number(p.total_amount))) }],
+  } });
+  if (!saved.ok) return saved;
+  return { ok: true, data: created.data };
+}

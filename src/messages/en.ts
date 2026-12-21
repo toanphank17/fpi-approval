@@ -245,7 +245,7 @@ const en: Messages = {
     DELIVERY_LOCATION_REQUIRED: "Enter the delivery location.", PURPOSE_REQUIRED: "Enter the purpose of purchase.", SUPPLIER_NOT_SELECTED: "Select the recommended supplier.",
     SUPPLIER_NOT_CONFIRMED: "The requester must confirm the recommended supplier.", QUOTATIONS_INSUFFICIENT: "Not enough comparable quotations ({detail}).",
     PAYMENT_PURPOSE_REQUIRED: "Enter the payment purpose.", BENEFICIARY_REQUIRED: "Enter the beneficiary.", BANK_DETAILS_REQUIRED: "Enter the bank account and bank name.",
-    INVOICE_REQUIRED: "A regular payment needs an invoice number.", DUE_DATE_REQUIRED: "Enter the payment due date.", AMOUNT_REQUIRED: "The total must be greater than 0.",
+    PURCHASE_REFERENCE_REQUIRED: "Choose the approved purchase request this payment belongs to.", INVOICE_REQUIRED: "A regular payment needs an invoice number.", DUE_DATE_REQUIRED: "Enter the payment due date.", AMOUNT_REQUIRED: "The total must be greater than 0.",
     DOCUMENTS_MISSING: "Missing documents: {detail}.", required: "Required", positive: "Must be greater than 0", tooLong: "Too long", invalidNumber: "Invalid number",
     minChars: "At least {n} characters",
   },

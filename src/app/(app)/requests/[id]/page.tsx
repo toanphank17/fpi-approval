@@ -21,6 +21,7 @@ import { RevisionsPanel } from "@/components/detail/revisions-panel";
 import { HistoryPanel } from "@/components/detail/history-panel";
 import { PaymentRecordsPanel, PostReviewPanel, PurchaseExecutionPanel } from "@/components/detail/execution-panels";
 import { SubmitButton } from "@/components/detail/submit-button";
+import { CreatePaymentButton } from "@/components/detail/create-payment-button";
 import { duplicateFormAction } from "@/server/actions/requests";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
 import { PaymentFormSheet, PurchaseFormSheet } from "@/components/detail/form-sheet";
@@ -98,6 +99,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
               {pdfLinks.map((k) => <DropdownItem key={k} asChild><a href={`/api/requests/${r.id}/pdf?kind=${k}`} target="_blank" rel="noopener">{pdfLabel[k]}</a></DropdownItem>)}
             </DropdownContent>
           </Dropdown>
+          {isPurchase && ["approved", "in_execution", "completed"].includes(r.status) && hasPerm(session, "request.create") ? <CreatePaymentButton purchaseId={r.id} /> : null}
           {hasPerm(session, "request.create") ? (
             <form action={duplicateFormAction.bind(null, r.id)}><Button size="sm" variant="ghost" type="submit" title={t("duplicate")}><Copy /><span className="hidden sm:inline">{tc("copy")}</span></Button></form>
           ) : null}

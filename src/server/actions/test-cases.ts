@@ -9,13 +9,13 @@ import { requirePerm } from "@/server/session";
 import { processEmailBatch } from "@/server/email/worker";
 
 /**
- * Super Admin tool (Tom, 2026-12-21): create one real request for each approval route (purchase S/A/B,
- * payment S/A/B) in Đại Phát with the signed-in Super Admin as requester, and submit them, so the people who
+ * Super Admin tool (Tom, 2026-12-21): create one real request for each approval route (purchase S/A/B first;
+ * press again once they are approved for the linked payment S/A/B) in Đại Phát with the signed-in Super Admin as requester, and submit them, so the people who
  * hold each approval role get the real "needs your approval" emails. Every request is titled "[TEST] ..." and
  * can be deleted from Manage requests afterwards.
  */
 
-export type TestCaseResult = { label: string; requestNo?: string; id?: string; status?: string; error?: string };
+export type TestCaseResult = { label: string; requestNo?: string; id?: string; status?: string; note?: string; error?: string };
 
 const BUCKET = "request-documents";
 
@@ -71,7 +71,7 @@ async function lockOf(db: Db, id: string) {
 
 type Case =
   | { kind: "purchase"; label: string; classification: string; title: string; item: string; unit: string; qty: number; price: number; quotes: [string, number][] }
-  | { kind: "payment"; label: string; classification: string; title: string; lines: [string, number][]; beneficiary: string };
+  | { kind: "payment"; label: string; route: "S" | "A" | "B"; title: string; lines: [string, number][] };
 
 const CASES: Case[] = [
   { kind: "purchase", label: "ĐNMH tuyến S (thép)", classification: "steel", title: "[TEST] Mua thép tấm SS400 – tuyến S",
@@ -81,12 +81,12 @@ const CASES: Case[] = [
   { kind: "purchase", label: "ĐNMH tuyến B (từ 50 triệu)", classification: "other", title: "[TEST] Mua máy nén khí – tuyến B",
     item: "Máy nén khí trục vít 15kW", unit: "bộ", qty: 1, price: 82_000_000,
     quotes: [["[TEST] Atlas Copco VN", 82_000_000], ["[TEST] Hitachi Air", 85_500_000], ["[TEST] Kaishan VN", 88_000_000]] },
-  { kind: "payment", label: "ĐNTT tuyến S (thùng carton)", classification: "carton", title: "[TEST] Thanh toán thùng carton – tuyến S",
-    lines: [["Thùng carton 5 lớp 60x40x40", 25_000_000]], beneficiary: "[TEST] Công ty Bao bì Tân Á" },
-  { kind: "payment", label: "ĐNTT tuyến A (dưới 50 triệu)", classification: "other", title: "[TEST] Thanh toán sửa chữa điện – tuyến A",
-    lines: [["Sửa chữa tủ điện xưởng may", 15_000_000]], beneficiary: "[TEST] Công ty Điện Minh Quang" },
-  { kind: "payment", label: "ĐNTT tuyến B (từ 50 triệu)", classification: "other", title: "[TEST] Thanh toán lắp đặt máy nén khí – tuyến B",
-    lines: [["Lắp đặt máy nén khí và đường ống", 60_000_000]], beneficiary: "[TEST] Công ty Cơ điện Đông Á" },
+  { kind: "payment", label: "ĐNTT tuyến S (từ ĐNMH tuyến S)", route: "S", title: "[TEST] Thanh toán thép tấm SS400 – tuyến S",
+    lines: [["Thanh toán thép tấm SS400 3mm (50 tấm)", 30_000_000]] },
+  { kind: "payment", label: "ĐNTT tuyến A (từ ĐNMH tuyến A)", route: "A", title: "[TEST] Thanh toán văn phòng phẩm – tuyến A",
+    lines: [["Thanh toán giấy A4 (20 thùng)", 13_000_000]] },
+  { kind: "payment", label: "ĐNTT tuyến B (từ ĐNMH tuyến B)", route: "B", title: "[TEST] Thanh toán máy nén khí – tuyến B",
+    lines: [["Thanh toán máy nén khí trục vít 15kW", 82_000_000]] },
 ];
 
 const isoDate = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
@@ -111,12 +111,29 @@ export async function createTestCasesAction(): Promise<{ ok: boolean; results: T
     if (error) return { ok: false, results: [], error: `Không thêm được thành viên Đại Phát: ${error.message}` };
   }
 
+  // [TEST] requests this Super Admin already made (a deleted one disappears, so it is made again)
+  const { data: mine } = await db.from("requests").select("id, request_no, title, status, request_type, route_code, classification")
+    .eq("requester_id", session.userId).like("title", "[TEST]%");
+  const existing = mine ?? [];
+  const { data: links } = await db.from("payment_requests").select("related_purchase_request_id").not("related_purchase_request_id", "is", null);
+  const linked = new Set((links ?? []).map((l) => l.related_purchase_request_id as string));
+
   const results: TestCaseResult[] = [];
   for (const c of CASES) {
     const res: TestCaseResult = { label: c.label };
     results.push(res);
+    const same = existing.find((x) => x.title === c.title);
+    if (same) { Object.assign(res, { id: same.id, requestNo: same.request_no, status: same.status, note: "đã có" }); continue; }
+    let purchase: (typeof existing)[number] | undefined;
+    if (c.kind === "payment") {
+      // a payment always follows an approved purchase request of the same route
+      purchase = existing.find((x) => x.request_type === "purchase" && x.title.endsWith(`tuyến ${c.route}`)
+        && ["approved", "in_execution", "completed"].includes(x.status) && !linked.has(x.id));
+      if (!purchase) { res.note = `chờ ĐNMH tuyến ${c.route} được duyệt xong, rồi bấm lại nút này`; continue; }
+    }
     try {
-      const id = await call<string>(db, "create_request", { p_type: c.kind, p_company: dp.id, p_department: department, p_title: c.title, p_classification: c.classification });
+      const id = await call<string>(db, "create_request", { p_type: c.kind, p_company: dp.id, p_department: department, p_title: c.title,
+        p_classification: c.kind === "purchase" ? c.classification : purchase!.classification });
       res.id = id;
       let lock = (await lockOf(db, id)).lock_version;
       if (c.kind === "purchase") {
@@ -131,9 +148,14 @@ export async function createTestCasesAction(): Promise<{ ok: boolean; results: T
         lock = sheet.lock;
         await attach(db, session.userId, id, "supplier_quotation", c.title);
       } else {
+        const { data: pr } = await db.from("purchase_requests").select("selected_quotation_id").eq("request_id", purchase!.id).maybeSingle();
+        const { data: q } = pr?.selected_quotation_id ? await db.from("supplier_quotations").select("supplier_id, supplier:suppliers(name)").eq("id", pr.selected_quotation_id).maybeSingle() : { data: null };
+        const sup = (Array.isArray(q?.supplier) ? q?.supplier[0] : q?.supplier) as { name: string } | undefined;
         lock = await call<number>(db, "save_payment_request", { p_request: id, p_lock_version: lock, p_data: {
-          payment_type: "regular", payment_method: "bank_transfer", payment_purpose: "Đề nghị TEST để kiểm tra luồng duyệt và email. Có thể xóa sau khi kiểm tra.",
-          beneficiary_name: c.beneficiary, bank_account_no: "0000000000", bank_name: "Ngân hàng TEST", invoice_no: `TEST-${randomUUID().slice(0, 6).toUpperCase()}`,
+          related_purchase_request_id: purchase!.id,
+          payment_type: "regular", payment_method: "bank_transfer", payment_purpose: `Thanh toán theo ${purchase!.request_no} (TEST). Có thể xóa sau khi kiểm tra.`,
+          ...(q?.supplier_id ? { supplier_id: q.supplier_id } : {}), beneficiary_name: sup?.name ?? "[TEST] Nhà cung cấp",
+          bank_account_no: "0000000000", bank_name: "Ngân hàng TEST", invoice_no: `TEST-${randomUUID().slice(0, 6).toUpperCase()}`,
           invoice_date: isoDate(0), payment_due_date: isoDate(7),
           items: c.lines.map(([description, amount]) => ({ description, amount: String(amount) })),
         } });
@@ -143,9 +165,10 @@ export async function createTestCasesAction(): Promise<{ ok: boolean; results: T
       }
       lock = (await lockOf(db, id)).lock_version;
       await call(db, "submit_request", { p_request: id, p_lock_version: lock, p_idempotency_key: randomUUID() });
-      const after_ = await lockOf(db, id);
-      res.requestNo = after_.request_no;
-      res.status = after_.status;
+      const done = await lockOf(db, id);
+      res.requestNo = done.request_no;
+      res.status = done.status;
+      res.note = "đã gửi duyệt";
     } catch (e) {
       res.error = e instanceof Error ? e.message : String(e);
       if (res.id) res.requestNo = (await lockOf(db, res.id).catch(() => null))?.request_no;
