@@ -95,6 +95,7 @@ describe("routing (cases 1-4)", () => {
   it("4. payment routing uses the individual payment amount, not the purchase amount", async () => {
     const pr = await makePurchase("requester", 80000000, 3); // Route B purchase
     await decide("fm", pr, "approve");
+    await decide("fpiteam", pr, "approve");
     await decide("cfo", pr, "approve");
     expect((await status(pr)).status).toBe("approved");
     const I = await ids();
@@ -165,8 +166,8 @@ describe("access control (cases 5-10, 19-20)", () => {
     const id = await makePurchase("requester", 60000000, 3); // Route B
     await decide("fm", id, "approve");
     const fmStage = (await su.query("select s.id from approval_tasks t join workflow_stages s on s.id=t.stage_id where t.request_id=$1 and s.stage_key='factory_manager'", [id])).rows[0].id;
-    await expectError(decide("cfo", id, "return", null, fmStage), "REASON_REQUIRED");
-    await decide("cfo", id, "return", "Clarify warranty", fmStage);
+    await expectError(decide("fpiteam", id, "return", null, fmStage), "REASON_REQUIRED");
+    await decide("fpiteam", id, "return", "Clarify warranty", fmStage);
     expect((await status(id)).status).toBe("pending_approval");
     await expectError(A("requester").q("select public.save_purchase_request($1,$2,$3)", [id, await lv(id), JSON.stringify({ purpose: "x" })]), "REQUEST_NOT_EDITABLE");
     // FM returns further to the requester: now requester may edit
@@ -200,7 +201,7 @@ describe("revisions, concurrency and terminal states (cases 11-14)", () => {
   it("11. approvals are invalidated by a return and must be given again on the new revision", async () => {
     const id = await makePurchase("requester", 60000000, 3); // Route B
     await decide("fm", id, "approve");
-    await decide("cfo", id, "return", "Need new quotation", (await su.query("select s.id from workflow_stages s join workflow_instances wi on wi.workflow_version_id=s.version_id where wi.request_id=$1 and s.seq=0", [id])).rows[0].id);
+    await decide("fpiteam", id, "return", "Need new quotation", (await su.query("select s.id from workflow_stages s join workflow_instances wi on wi.workflow_version_id=s.version_id where wi.request_id=$1 and s.seq=0", [id])).rows[0].id);
     const fm = (await su.query("select is_valid, status from approval_tasks t join workflow_stages s on s.id=t.stage_id where t.request_id=$1 and s.stage_key='factory_manager'", [id])).rows[0];
     expect(fm).toEqual({ is_valid: false, status: "approved" }); // history kept, validity revoked
     // requester changes the amount -> new revision, route re-evaluated
