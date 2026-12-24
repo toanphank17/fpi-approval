@@ -6,13 +6,13 @@ type One<T> = T | T[] | null;
 export const one = <T,>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 export const pick = (n: Named | null | undefined, locale: string) => (n ? (locale === "vi" ? n.name_vi : n.name_en) : "—");
 
-export const REQUEST_LIST_SELECT = `id, request_type, request_no, title, status, route_code, total_amount, classification, created_at, submitted_at,
+export const REQUEST_LIST_SELECT = `id, request_type, request_no, po_code, title, status, route_code, total_amount, classification, created_at, submitted_at,
   approved_at, requester_id, company_id, department_id, current_revision,
   requester:profiles!requests_requester_id_fkey(full_name), company:companies(name_vi, name_en), department:departments(name_vi, name_en),
   instance:workflow_instances!requests_active_instance_fk(status, current_stage:workflow_stages(name_vi, name_en))`;
 
 export interface RequestRow {
-  id: string; request_type: "purchase" | "payment"; request_no: string; title: string; status: string; route_code: string | null;
+  id: string; request_type: "purchase" | "payment"; request_no: string; po_code: string | null; title: string; status: string; route_code: string | null;
   total_amount: string; classification: string; created_at: string; submitted_at: string | null; approved_at: string | null;
   requester_id: string; company_id: string; department_id: string; current_revision: number;
   requester: One<{ full_name: string }>; company: One<Named>; department: One<Named>;
@@ -42,7 +42,7 @@ export async function listRequests(f: ListFilters, userId: string, pageSize = PA
   if (f.q) {
     // PostgREST filter values are escaped by stripping characters with syntactic meaning
     const term = f.q.replace(/[%,()*\\]/g, " ").trim().slice(0, 80);
-    if (term) q = q.or(`request_no.ilike.*${term}*,title.ilike.*${term}*`);
+    if (term) q = q.or(`request_no.ilike.*${term}*,po_code.ilike.*${term}*,title.ilike.*${term}*`);
   }
   const sort = f.sort ?? "newest";
   q = sort === "oldest" ? q.order("created_at", { ascending: true })

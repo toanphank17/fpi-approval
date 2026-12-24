@@ -115,9 +115,9 @@ describe("access control (cases 5-10, 19-20)", () => {
     const I = await ids();
     // temporarily give the auditor a requester role in FPI to create an FPI-only request
     const aud = A("auditor");
-    await su.query("insert into company_memberships(user_id, company_id, department_id) select $1, $2, (select id from departments where company_id=$2 and code='FIN') on conflict do nothing", [aud.userId, I.fpi]);
+    await su.query("insert into company_memberships(user_id, company_id, department_id) select $1, $2, (select id from departments where company_id=$2 and code='FPI') on conflict do nothing", [aud.userId, I.fpi]);
     await su.query("insert into user_roles(user_id, role_id, company_id) select $1, (select id from roles where code='requester'), $2 on conflict do nothing", [aud.userId, I.fpi]);
-    const fin = (await su.query("select id from departments where company_id=$1 and code='FIN'", [I.fpi])).rows[0].id;
+    const fin = (await su.query("select id from departments where company_id=$1 and code='FPI'", [I.fpi])).rows[0].id;
     const { create_request: fpiReq } = await aud.one<{ create_request: string }>("select public.create_request('purchase',$1,$2,'FPI internal','other')", [I.fpi, fin]);
     expect(await A("storekeeper").q("select id from requests where id=$1", [fpiReq])).toHaveLength(0);
     expect(await A("viewer").q("select request_id from purchase_requests where request_id=$1", [fpiReq])).toHaveLength(0);

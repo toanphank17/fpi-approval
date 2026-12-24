@@ -64,6 +64,7 @@ function Header({ ctx, titleVi, titleEn }: { ctx: PdfContext; titleVi: string; t
         </View>
         <View style={{ alignItems: "flex-end" }}>
           <Text style={{ fontWeight: 600 }}>{r.request_no}</Text>
+          {r.po_code ? <Text style={{ fontWeight: 600 }}>PO: {r.po_code}</Text> : null}
           <Text style={s.muted}>{L("Phiên bản", "Revision")} {r.current_revision}</Text>
           <Text style={s.muted}>{formatDate(r.request_date ?? r.created_at, "vi")}</Text>
         </View>
@@ -204,7 +205,7 @@ function PurchaseForm({ ctx }: { ctx: PdfContext }) {
       <Text style={g.sec}>1. Thông tin đề nghị / Request details</Text>
       <View style={g.box}>
         <Line first cells={[{ w: 20, t: B("Ngày đề nghị:", "Request date"), label: true }, { w: 30, t: formatDate(r.request_date ?? r.created_at, "vi") },
-          { w: 20, t: B("Số ĐNMH:", "Request No.:"), label: true }, { w: 30, t: r.request_no, bold: true }]} />
+          { w: 20, t: B("Số ĐNMH:", "Request No.:"), label: true }, { w: 30, t: r.po_code ? `${r.request_no}\nPO: ${r.po_code}` : r.request_no, bold: true }]} />
         <Line cells={[{ w: 20, t: "Người đề nghị / Requested by:", label: true }, { w: 30, t: requester },
           { w: 20, t: "Bộ phận / Department:", label: true }, { w: 30, t: dept ? `${dept.name_vi} / ${dept.name_en}` : "" }]} />
         <Line cells={[{ w: 20, t: B("Ngày cần có hàng:", "Required delivery date"), label: true }, { w: 30, t: formatDate(pr?.required_delivery_date ?? null, "vi") },
@@ -270,7 +271,7 @@ function PaymentForm({ ctx }: { ctx: PdfContext }) {
         <Line cells={[{ w: 20, t: "Ngày đề nghị / Request date:", label: true }, { w: 30, t: formatDate(r.request_date ?? r.created_at, "vi") },
           { w: 20, t: "Bộ phận / Department:", label: true }, { w: 30, t: dept ? `${dept.name_vi} / ${dept.name_en}` : "" }]} />
         <Line cells={[{ w: 20, t: "Số đơn đặt hàng / PO No.:", label: true },
-          { w: 80, t: [p?.po_reference, related ? `ĐNMH: ${related.request_no}` : "", p?.invoice_no ? `HĐ / Invoice: ${p.invoice_no}${p?.invoice_date ? ` (${formatDate(p.invoice_date, "vi")})` : ""}` : ""].filter(Boolean).join(" · ") }]} />
+          { w: 80, t: [r.po_code, p?.po_reference, related ? `ĐNMH: ${related.request_no}` : "", p?.invoice_no ? `HĐ / Invoice: ${p.invoice_no}${p?.invoice_date ? ` (${formatDate(p.invoice_date, "vi")})` : ""}` : ""].filter(Boolean).join(" · ") }]} />
         <Line cells={[{ w: 20, t: B("Lý do thanh toán /", "Payment purpose:"), label: true },
           { w: 80, t: [r.title, p?.payment_purpose, p?.payment_type === "advance" ? "Tạm ứng / Advance" : ""].filter(Boolean).join("\n") }]} />
       </View>

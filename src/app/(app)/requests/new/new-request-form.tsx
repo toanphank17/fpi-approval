@@ -33,6 +33,7 @@ export function NewRequestForm({ type, options }: { type: "purchase" | "payment"
           {(["steel", "carton", "subcontract_sewing", "other"] as const).map((c) => <option key={c} value={c}>{tcl(c)}</option>)}
         </NativeSelect>
       </Field>
+      {type === "purchase" ? <p className="text-sm text-muted-foreground">{t("poCodeHint")}</p> : null}
       {state && !state.ok ? <Alert tone="error">{errorText(state.error)}</Alert> : null}
       <div><Button type="submit" disabled={pending || !o}>{t("createDraft")}</Button></div>
     </form>

@@ -21,7 +21,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const b = await getRequestBundle(id); // RLS: returns null when the user may not view the request
   if (!b) return NextResponse.json({ error: "not found" }, { status: 404 });
   const supabase = await createClient();
-  const { data: company } = await supabase.from("companies").select("name_vi, name_en, tax_code, address").eq("id", (b.req as unknown as { company_id: string }).company_id).maybeSingle();
+  // every ĐNMH / ĐNTT form is headed with Đại Phát (Tom, 2026-12-24), also when filed under FPI
+  const { data: company } = await supabase.from("companies").select("name_vi, name_en, tax_code, address").eq("code", "DAI_PHAT").maybeSingle();
   const final = ["approved", "in_execution", "completed"].includes(b.req.status) && !!b.verificationToken && b.verificationToken.revision_no === b.req.current_revision;
   const verifyUrl = final ? `${env().APP_BASE_URL}/verify/${b.verificationToken!.token}` : null;
   const qrDataUrl = verifyUrl ? await QRCode.toDataURL(verifyUrl, { margin: 0, width: 160, errorCorrectionLevel: "M" }) : null;

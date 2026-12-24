@@ -4,6 +4,8 @@
 
 -- some demo payments are tied to another person's purchase; the own-purchase rule is switched back on at the end
 update public.system_settings set value = 'false'::jsonb where key = 'payment_own_purchase_only';
+-- demo users live in the older departments; they are switched off again at the end (Tom's list, 2026-12-24)
+update public.departments set is_active = true;
 
 -- ---------------------------------------------------------------------------
 -- Departments & positions
@@ -13,7 +15,8 @@ select c.id, d.code, d.vi, d.en from public.companies c join (values
   ('DAI_PHAT','PROD','Sản xuất','Production'), ('DAI_PHAT','PUR','Mua hàng','Purchasing'), ('DAI_PHAT','ACC','Kế toán','Accounting'),
   ('DAI_PHAT','WH','Kho','Warehouse'), ('DAI_PHAT','QC','Quản lý chất lượng','Quality Control'), ('DAI_PHAT','BOD','Ban giám đốc','Board of Directors'),
   ('FPI','FIN','Tài chính','Finance'), ('FPI','BOD','Ban giám đốc','Board of Directors'), ('FPI','IT','Công nghệ thông tin','IT')
-) d(company, code, vi, en) on d.company = c.code;
+) d(company, code, vi, en) on d.company = c.code
+on conflict (company_id, code) do nothing;
 
 insert into public.positions(company_id, code, name_vi, name_en)
 select c.id, p.code, p.vi, p.en from public.companies c join (values
@@ -326,3 +329,5 @@ where id = (select t.id from public.approval_tasks t join public.requests r on r
             where t.status = 'pending' and r.title like 'Máy nén khí%' limit 1);
 select set_config('request.jwt.claims', '', false);
 update public.system_settings set value = 'true'::jsonb where key = 'payment_own_purchase_only';
+update public.departments d set is_active = case c.code when 'DAI_PHAT' then d.code in ('PUR','ACC','HR','PROD') else d.code = 'FPI' end
+  from public.companies c where c.id = d.company_id;

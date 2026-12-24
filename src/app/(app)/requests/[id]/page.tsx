@@ -44,6 +44,8 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   const tdoc = await getTranslations("documents");
   const ref = await getRefData();
   const company = ref.companies.find((c) => c.id === b.req.company_id);
+  // every form is headed with Đại Phát (Tom, 2026-12-24)
+  const formCompany = ref.companies.find((c) => c.code === "DAI_PHAT") ?? company;
   const r = b.req;
   const isPurchase = r.request_type === "purchase";
   const inst = b.activeInstance;
@@ -77,6 +79,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
           <div className="flex flex-wrap items-center gap-2">
             <TypeBadge type={r.request_type} />
             <span className="text-sm font-semibold text-primary">{r.request_no}</span>
+            {r.po_code ? <span className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">{r.po_code}</span> : null}
             <StatusBadge status={r.status} />
             <RouteBadge route={r.route_code} long />
             <span className="text-xs text-muted-foreground">{t("revisionN", { n: r.current_revision })}</span>
@@ -133,6 +136,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                 <TabsContent value="overview">
                   <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                     <KeyValue label={tf("requestNo")}>{r.request_no}</KeyValue>
+                    <KeyValue label={tf("poCode")}>{r.po_code ?? "—"}</KeyValue>
                     <KeyValue label={tf("requestDate")}><DateText value={r.request_date} /></KeyValue>
                     <KeyValue label={tf("classification")}>{tcl(r.classification as "other")}</KeyValue>
                     <KeyValue label={t("currentStage")}>{currentStage && ["in_review", "pending_approval"].includes(r.status) ? pick(currentStage, locale) : "—"}</KeyValue>
@@ -209,7 +213,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                 </TabsContent>
 
                 <TabsContent value="details">
-                  {isPurchase ? <PurchaseFormSheet b={b} company={company} /> : <PaymentFormSheet b={b} company={company} />}
+                  {isPurchase ? <PurchaseFormSheet b={b} company={formCompany} /> : <PaymentFormSheet b={b} company={formCompany} />}
                   {isPurchase && b.quotations.length > 3 ? (
                     <div className="mt-5">
                       <h3 className="mb-2 text-sm font-semibold">{tq("title")}</h3>

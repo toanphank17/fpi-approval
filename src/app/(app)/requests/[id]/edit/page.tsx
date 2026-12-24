@@ -46,10 +46,12 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
   const memberDepts = new Set(session.memberships.filter((m) => m.companyId === companyId).map((m) => m.departmentId));
   const departments = ref.departments.filter((d) => d.company_id === companyId && (memberDepts.has(d.id) || d.id === deptId));
   const company = ref.companies.find((c) => c.id === companyId);
+  // every form is headed with Đại Phát (Tom, 2026-12-24)
+  const formCompany = ref.companies.find((c) => c.code === "DAI_PHAT") ?? company;
 
   const pr = b.purchase as Record<string, string | boolean | null> | null;
   const sheetBase = {
-    company: company ? { name_vi: company.name_vi, name_en: company.name_en } : null,
+    company: formCompany ? { name_vi: formCompany.name_vi, name_en: formCompany.name_en } : null,
     requestNo: r.request_no, requestDate: formatDate(r.request_date ?? r.created_at, "vi"),
     requester: (one(r.requester) as { full_name: string } | null)?.full_name ?? "",
     threshold: String(setting("routine_threshold_vnd", 50000000)),

@@ -12,17 +12,22 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
   const t = await getTranslations("form");
   const locale = await getLocale();
   const ref = await getRefData();
-  // only memberships in companies where the user may create requests
+  // Tom (2026-12-24): Đại Phát (Mua hàng, Kế toán, Hành chính nhân sự, Sản xuất) first, then FPI; anyone allowed
+  // to create requests in a company may choose any of its active departments
   const scopes = session.permissionScopes.filter((s) => s.permission === "request.create");
-  const options = session.memberships
-    .filter((m) => scopes.some((s) => s.companyId === null || s.companyId === m.companyId))
-    .flatMap((m) => {
-      const depts = m.departmentId ? ref.departments.filter((d) => d.id === m.departmentId) : ref.departments.filter((d) => d.company_id === m.companyId);
-      return depts.filter((d) => d.is_active).map((d) => ({
-        companyId: m.companyId, departmentId: d.id,
-        label: `${locale === "vi" ? m.companyName.vi : m.companyName.en} — ${locale === "vi" ? d.name_vi : d.name_en}`,
-      }));
-    });
+  const DEPT_ORDER = ["PUR", "ACC", "HR", "PROD"];
+  const companies = ref.companies
+    .filter((c) => scopes.some((s) => s.companyId === null || s.companyId === c.id))
+    .sort((a, b) => (a.code === "DAI_PHAT" ? 0 : 1) - (b.code === "DAI_PHAT" ? 0 : 1));
+  const options = companies.flatMap((c) => {
+    const short = c.code === "DAI_PHAT" ? "Đại Phát" : c.code;
+    const depts = ref.departments.filter((d) => d.company_id === c.id && d.is_active)
+      .sort((a, b) => (DEPT_ORDER.indexOf(a.code) + 1 || 99) - (DEPT_ORDER.indexOf(b.code) + 1 || 99));
+    return depts.map((d) => ({
+      companyId: c.id, departmentId: d.id,
+      label: d.code === c.code ? short : `${short} — ${locale === "vi" ? d.name_vi : d.name_en}`,
+    }));
+  });
   return (
     <>
       <PageHeader title={t(`createTitle_${type}`)} description={t("createIntro")} />

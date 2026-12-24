@@ -38,7 +38,7 @@ export function RequestTable({ rows, showType = true }: { rows: RequestRow[]; sh
               const stage = one(one(r.instance)?.current_stage ?? null);
               return (
                 <TR key={r.id}>
-                  <TD className="whitespace-nowrap font-medium"><Link className="text-primary hover:underline" href={`/requests/${r.id}`}>{r.request_no}</Link></TD>
+                  <TD className="whitespace-nowrap font-medium"><Link className="text-primary hover:underline" href={`/requests/${r.id}`}>{r.request_no}</Link>{r.po_code ? <span className="block text-[11px] font-normal text-muted-foreground">{r.po_code}</span> : null}</TD>
                   <TD className="max-w-72"><span className="line-clamp-2">{r.title}</span></TD>
                   {showType ? <TD><TypeBadge type={r.request_type} /></TD> : null}
                   <TD className="whitespace-nowrap">{one(r.requester)?.full_name}</TD>
@@ -60,7 +60,7 @@ export function RequestTable({ rows, showType = true }: { rows: RequestRow[]; sh
             <Link href={`/requests/${r.id}`} className="block px-3 py-3 hover:bg-subtle/50">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-primary">{r.request_no}</p>
+                  <p className="text-xs font-medium text-primary">{r.request_no}{r.po_code ? <span className="ml-1.5 font-normal text-muted-foreground">{r.po_code}</span> : null}</p>
                   <p className="truncate text-sm font-medium">{r.title}</p>
                   <p className="text-xs text-muted-foreground">{one(r.requester)?.full_name}</p>
                 </div>

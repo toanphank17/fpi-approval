@@ -85,7 +85,7 @@ const vi = {
   form: {
     deleteRequest: "Xóa bản nháp", deleteConfirmTitle: "Xóa {no}?", deleteConfirm: "Đề nghị và toàn bộ dữ liệu đi kèm (dòng hàng, báo giá, tài liệu, lịch sử duyệt) sẽ bị xóa vĩnh viễn. Nhật ký hệ thống vẫn ghi lại việc xóa.", deleteReason: "Lý do xóa (bắt buộc với đề nghị đã gửi duyệt)", deleted: "Đã xóa {no}",
     createTitle_purchase: "Tạo đề nghị mua hàng", createTitle_payment: "Tạo đề nghị thanh toán", createIntro: "Tạo bản nháp trước, sau đó nhập chi tiết. Số yêu cầu được hệ thống cấp tự động.",
-    createDraft: "Tạo bản nháp", titlePlaceholder: "Tóm tắt ngắn để tìm kiếm, ví dụ: Mua thép tấm SS400 cho line hàn", general: "1. Thông tin đề nghị", approvalSection_purchase: "4. Ký xác nhận, phê duyệt và hậu kiểm", approvalSection_payment: "3. Phê duyệt và hậu kiểm", routeHint: "Luồng phê duyệt (S/A/B) do hệ thống tính theo phân loại và số tiền khi gửi duyệt. Người duyệt ký trực tuyến.", paymentMethodSection: "Hình thức thanh toán", totalFigures: "Tổng tiền bằng số", supportingDocsHint: "Chứng từ kèm theo: đính kèm ở mục Tài liệu bên dưới.", requestNo: "Số đề nghị", requestDate: "Ngày đề nghị", title: "Tiêu đề",
+    createDraft: "Tạo bản nháp", titlePlaceholder: "Tóm tắt ngắn để tìm kiếm, ví dụ: Mua thép tấm SS400 cho line hàn", general: "1. Thông tin đề nghị", approvalSection_purchase: "4. Ký xác nhận, phê duyệt và hậu kiểm", approvalSection_payment: "3. Phê duyệt và hậu kiểm", routeHint: "Luồng phê duyệt (S/A/B) do hệ thống tính theo phân loại và số tiền khi gửi duyệt. Người duyệt ký trực tuyến.", paymentMethodSection: "Hình thức thanh toán", totalFigures: "Tổng tiền bằng số", supportingDocsHint: "Chứng từ kèm theo: đính kèm ở mục Tài liệu bên dưới.", poCodeHint: "Mã PO được cấp tự động khi tạo: YYMMDD_LOẠI_STT_DNMH (LOẠI: THEP, THUNG, MAY, KHAC), ví dụ 261224_THEP_001_DNMH. ĐNTT gắn với đề nghị này mang cùng mã, đuôi _DNTT.", poCode: "Mã PO", requestNo: "Số đề nghị", requestDate: "Ngày đề nghị", title: "Tiêu đề",
     classification: "Phân loại hàng hóa dịch vụ", classificationHint: "Thép, thùng carton và may gia công luôn theo Tuyến S.",
     requiredDate: "Ngày cần có hàng", deliveryLocation: "Địa điểm nhận hàng", purpose: "Lý do mua", items: "2. Chi tiết mua hàng hóa, dịch vụ",
     itemCode: "Mã hàng hóa vật tư", itemName: "Tên hàng hóa vật tư dịch vụ", specification: "Quy cách", unit: "ĐVT", quantity: "Số lượng", unitPrice: "Đơn giá",
@@ -100,7 +100,7 @@ const vi = {
     supplier: "Nhà cung cấp", paymentItems: "2. Chi tiết thanh toán", description: "Tên hàng hóa dịch vụ", amountWords: "Tổng tiền bằng chữ", accountingNote: "Ghi chú kế toán",
     selectPurchase: "— Không liên kết —", selectSupplier: "— Chọn nhà cung cấp —", linkSummary: "Theo dõi thanh toán của ĐNMH",
     approvedAmount: "Giá trị ĐNMH đã duyệt", paidTotal: "Đã thanh toán", pendingTotal: "Đang chờ thanh toán", currentRequested: "Đề nghị lần này",
-    remaining: "Còn lại có thể thanh toán", noLinkedPurchase: "Chưa liên kết ĐNMH.", departmentHint: "Chỉ những phòng ban bạn là thành viên.",
+    remaining: "Còn lại có thể thanh toán", noLinkedPurchase: "Chưa liên kết ĐNMH.", departmentHint: "Chọn đơn vị lập đề nghị: Đại Phát (theo bộ phận) hoặc FPI.",
   },
   quotation: {
     title: "3. So sánh báo giá", intro: "Dưới 50 triệu: ít nhất 2 báo giá tương đương. Từ 50 triệu: ít nhất 3. Tổng thanh toán (gồm VAT) của NCC được chọn quyết định tuyến duyệt.",
