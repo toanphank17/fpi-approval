@@ -26,7 +26,10 @@ export function signOffColumns(b: RequestBundle): SignOffColumn[] | null {
       who: approved ? task?.completed_by_profile?.full_name ?? null : null, at: approved ? task?.completed_at ?? null : null,
       hideInPrint: !!(st as { hide_in_print?: boolean }).hide_in_print };
   });
-  if (inst.version?.post_review_enabled) {
+  if (!inst.version?.post_review_enabled) {
+    // FC checks the paper copy (Tom, 2026-12-24): the column stays on the form, signed by hand
+    cols.push({ vi: "FPI (FC) kiểm tra", en: "FPI (FC) check", state: "none", who: null, at: null });
+  } else {
     const pr = b.postReviews[0];
     const done = !!pr && pr.status !== "pending";
     cols.push({ vi: "FPI (FC) kiểm tra", en: "FPI (FC) check",

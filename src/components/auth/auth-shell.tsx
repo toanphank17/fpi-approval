@@ -9,7 +9,7 @@ export async function AuthShell({ title, subtitle, children }: { title: string; 
     <main className="grid min-h-dvh lg:grid-cols-2">
       <section className="hidden flex-col justify-between bg-sidebar p-10 text-sidebar-foreground lg:flex">
         <div className="flex items-center gap-2 text-lg font-semibold text-white">
-          <span className="grid size-8 place-items-center rounded-md bg-accent text-sm font-bold text-sidebar">FA</span>
+          <span className="grid size-8 place-items-center rounded-md bg-accent text-sm font-bold text-sidebar">DP</span>
           {tApp("name")}
         </div>
         <div>

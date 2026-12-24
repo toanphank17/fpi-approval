@@ -62,7 +62,7 @@ export function Sidebar({ sections, collapsedDefault }: { sections: NavSection[]
     <>
       <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col bg-sidebar md:flex", collapsed ? "w-16" : "w-60")}>
         <div className={cn("flex h-14 items-center gap-2 border-b border-sidebar-hover px-3", collapsed && "justify-center")}>
-          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-accent text-xs font-bold text-sidebar">FA</span>
+          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-accent text-xs font-bold text-sidebar">DP</span>
           {!collapsed ? <span className="truncate text-sm font-semibold text-white">{tApp("shortName")}</span> : null}
         </div>
         {nav}

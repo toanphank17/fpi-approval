@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { ArrowRight, EyeOff, Mail } from "lucide-react";
+import { ArrowRight, Bell, CalendarDays, EyeOff, FileCheck2, Mail } from "lucide-react";
 import { requireSession } from "@/server/session";
 import { createClient } from "@/lib/supabase/server";
 import { one } from "@/server/queries";
@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
 
 type Stage = { version_id: string; seq: number; name_vi: string; name_en: string; stage_kind: string; is_enabled: boolean; hide_in_print?: boolean; role: { code: string } | { code: string }[] | null };
-type Step = { vi: string; en: string; kind: "start" | "review" | "approval" | "execute" | "check"; hidden?: boolean; cc?: boolean };
+type Step = { vi: string; en: string; kind: "start" | "review" | "approval" | "execute" | "check" | "notify" | "paper"; hidden?: boolean; cc?: boolean };
 
 const ROUTE_WHEN: Record<string, { vi: string; en: string }> = {
   S: { vi: "Thép, thùng carton, may gia công – mọi giá trị", en: "Steel, carton, subcontracted sewing – any amount" },
@@ -19,6 +19,7 @@ const ROUTE_TONE: Record<string, string> = { S: "bg-violet-50 border-violet-200"
 const KIND_TONE: Record<Step["kind"], string> = {
   start: "border-slate-300 bg-white", review: "border-sky-300 bg-sky-50", approval: "border-emerald-400 bg-emerald-50",
   execute: "border-slate-300 bg-slate-50 border-dashed", check: "border-orange-300 bg-orange-50",
+  notify: "border-sky-300 bg-white border-dashed", paper: "border-orange-300 bg-white border-dashed",
 };
 const FPI_CC_ROLES = new Set(["fpi_director", "fpi_team"]);
 
@@ -43,14 +44,18 @@ export default async function ProcessPage() {
     const steps: Step[] = st.map((s) => {
       const code = one(s.role)?.code ?? "";
       if (s.stage_kind === "submission") return { vi: "Người đề nghị", en: "Requester", kind: "start" };
-      if (code === "fpi_team") return { vi: "FPI (FC) kiểm tra", en: "FPI (FC) check", kind: "check", cc: true };
-      return { vi: s.name_vi, en: s.name_en, kind: code === "fpi_team" ? "check" : s.stage_kind === "review" ? "review" : "approval",
+      if (code === "fpi_team") return { vi: s.name_vi, en: s.name_en, kind: s.stage_kind === "review" ? "check" : "approval", cc: true };
+      return { vi: s.name_vi, en: s.name_en, kind: s.stage_kind === "review" ? "review" : "approval",
         hidden: !!s.hide_in_print, cc: FPI_CC_ROLES.has(code) };
     });
     if (v.post_review_enabled) {
       steps.push(type === "payment" ? { vi: "Thanh toán", en: "Payment", kind: "execute" } : { vi: "Đặt hàng (PO)", en: "Purchase order", kind: "execute" });
       steps.push({ vi: "FPI (FC) kiểm tra", en: "FPI (FC) check", kind: "check", cc: true });
+      return steps;
     }
+    // after the CFO, the CEO is informed only; the final FC check is done on the paper copy
+    if (st.some((s) => one(s.role)?.code === "cfo")) steps.push({ vi: "Thông báo CEO (Mr Lu, Mrs Thùy)", en: "Notice to the CEO", kind: "notify" });
+    steps.push({ vi: "FC check (trên bản cứng)", en: "FC check (on paper)", kind: "paper" });
     return steps;
   };
 
@@ -77,11 +82,15 @@ export default async function ProcessPage() {
                         <span className="block font-semibold">{s.vi}</span>
                         <span className="block text-[11px] text-muted-foreground">{s.en}</span>
                         {s.hidden ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-violet-700"><EyeOff className="size-3" />{t("hiddenInPrint")}</span> : null}
+                        {s.kind === "notify" ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-sky-700"><Bell className="size-3" />{t("notifyOnly")}</span> : null}
+                        {s.kind === "paper" ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-orange-700"><FileCheck2 className="size-3" />{t("paperOnly")}</span> : null}
                         {s.cc ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-sky-700"><Mail className="size-3" />{t("ccTrang")}</span> : null}
                       </span>
                     </li>
                   ))}
                 </ol>
+                {type === "purchase" && (tpl.route_code === "A" || tpl.route_code === "B")
+                  ? <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="size-3.5" />{t("weeklyCfo")}</p> : null}
               </div>
             );
           })}
@@ -101,7 +110,8 @@ export default async function ProcessPage() {
             <p className="flex items-center gap-2"><span className={cn("inline-block h-4 w-6 rounded border", KIND_TONE.review)} />{t("legendReview")}</p>
             <p className="flex items-center gap-2"><span className={cn("inline-block h-4 w-6 rounded border", KIND_TONE.approval)} />{t("legendApproval")}</p>
             <p className="flex items-center gap-2"><span className={cn("inline-block h-4 w-6 rounded border", KIND_TONE.check)} />{t("legendCheck")}</p>
-            <p className="flex items-center gap-2"><span className={cn("inline-block h-4 w-6 rounded border", KIND_TONE.execute)} />{t("legendExecute")}</p>
+            <p className="flex items-center gap-2"><span className={cn("inline-block h-4 w-6 rounded border", KIND_TONE.notify)} />{t("legendNotify")}</p>
+            <p className="flex items-center gap-2"><span className={cn("inline-block h-4 w-6 rounded border", KIND_TONE.paper)} />{t("legendPaper")}</p>
             <p className="sm:col-span-2 text-muted-foreground">{t("finalNotice")}</p>
           </CardContent>
         </Card>

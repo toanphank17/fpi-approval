@@ -10,7 +10,7 @@ import { Actor, key, superuser } from "./db";
 let su: Client;
 const actors: Record<string, Actor> = {};
 const A = (name: string) => actors[name];
-const EMAILS = ["requester", "pm", "deputy", "accountant", "fm", "dpdirector", "fpiteam", "fpidirector", "storekeeper", "viewer", "superadmin", "admin", "auditor"];
+const EMAILS = ["requester", "pm", "deputy", "accountant", "fm", "dpdirector", "fpiteam", "fpidirector", "cfo", "storekeeper", "viewer", "superadmin", "admin", "auditor"];
 
 async function ids() {
   const r = await su.query(`select (select id from companies where code='DAI_PHAT') dp, (select id from companies where code='FPI') fpi,
@@ -95,8 +95,7 @@ describe("routing (cases 1-4)", () => {
   it("4. payment routing uses the individual payment amount, not the purchase amount", async () => {
     const pr = await makePurchase("requester", 80000000, 3); // Route B purchase
     await decide("fm", pr, "approve");
-    await decide("fpiteam", pr, "confirm_review");
-    await decide("dpdirector", pr, "approve");
+    await decide("cfo", pr, "approve");
     expect((await status(pr)).status).toBe("approved");
     const I = await ids();
     const { create_request: pay } = await A("requester").one<{ create_request: string }>("select public.create_request('payment',$1,$2,'Partial payment','other')", [I.dp, I.prod]);
@@ -166,8 +165,8 @@ describe("access control (cases 5-10, 19-20)", () => {
     const id = await makePurchase("requester", 60000000, 3); // Route B
     await decide("fm", id, "approve");
     const fmStage = (await su.query("select s.id from approval_tasks t join workflow_stages s on s.id=t.stage_id where t.request_id=$1 and s.stage_key='factory_manager'", [id])).rows[0].id;
-    await expectError(decide("fpiteam", id, "return", null, fmStage), "REASON_REQUIRED");
-    await decide("fpiteam", id, "return", "Clarify warranty", fmStage);
+    await expectError(decide("cfo", id, "return", null, fmStage), "REASON_REQUIRED");
+    await decide("cfo", id, "return", "Clarify warranty", fmStage);
     expect((await status(id)).status).toBe("pending_approval");
     await expectError(A("requester").q("select public.save_purchase_request($1,$2,$3)", [id, await lv(id), JSON.stringify({ purpose: "x" })]), "REQUEST_NOT_EDITABLE");
     // FM returns further to the requester: now requester may edit
@@ -176,7 +175,7 @@ describe("access control (cases 5-10, 19-20)", () => {
     await A("requester").q("select public.save_purchase_request($1,$2,$3)", [id, await lv(id), JSON.stringify({ purpose: "Fixed purpose" })]);
     // an invalid return destination is refused
     const id2 = await makePurchase("requester", 60000000, 3);
-    const dpStage = (await su.query("select s.id from workflow_stages s join workflow_instances wi on wi.workflow_version_id=s.version_id where wi.request_id=$1 and s.stage_key='dp_director'", [id2])).rows[0].id;
+    const dpStage = (await su.query("select s.id from workflow_stages s join workflow_instances wi on wi.workflow_version_id=s.version_id where wi.request_id=$1 and s.stage_key='cfo'", [id2])).rows[0].id;
     await expectError(decide("fm", id2, "return", "bad", dpStage), "INVALID_RETURN_DESTINATION");
   });
 
@@ -201,7 +200,7 @@ describe("revisions, concurrency and terminal states (cases 11-14)", () => {
   it("11. approvals are invalidated by a return and must be given again on the new revision", async () => {
     const id = await makePurchase("requester", 60000000, 3); // Route B
     await decide("fm", id, "approve");
-    await decide("fpiteam", id, "return", "Need new quotation", (await su.query("select s.id from workflow_stages s join workflow_instances wi on wi.workflow_version_id=s.version_id where wi.request_id=$1 and s.seq=0", [id])).rows[0].id);
+    await decide("cfo", id, "return", "Need new quotation", (await su.query("select s.id from workflow_stages s join workflow_instances wi on wi.workflow_version_id=s.version_id where wi.request_id=$1 and s.seq=0", [id])).rows[0].id);
     const fm = (await su.query("select is_valid, status from approval_tasks t join workflow_stages s on s.id=t.stage_id where t.request_id=$1 and s.stage_key='factory_manager'", [id])).rows[0];
     expect(fm).toEqual({ is_valid: false, status: "approved" }); // history kept, validity revoked
     // requester changes the amount -> new revision, route re-evaluated
@@ -225,7 +224,7 @@ describe("revisions, concurrency and terminal states (cases 11-14)", () => {
   });
 
   it("12. concurrent approvals cause exactly one transition; repeated idempotency key is a no-op", async () => {
-    const id = await makePurchase("requester", 1000000, 2, "steel"); // FM then FPI Director
+    const id = await makePurchase("requester", 1000000, 2, "steel"); // FM then FPI (FC)
     const t = await pendingTask(id);
     const r = await rev(id);
     const fm2 = await Actor.as("fm@fpi-demo.test");
@@ -239,8 +238,8 @@ describe("revisions, concurrency and terminal states (cases 11-14)", () => {
     expect(tasks).toEqual(["approved", "pending"]);
     const k = key();
     const t2 = await pendingTask(id);
-    await A("fpidirector").q("select public.act_on_task($1,'approve',$2,null,$3,null)", [t2, r, k]);
-    const again = await A("fpidirector").one<{ act_on_task: { status: string } }>("select public.act_on_task($1,'approve',$2,null,$3,null)", [t2, r, k]);
+    await A("fpiteam").q("select public.act_on_task($1,'approve',$2,null,$3,null)", [t2, r, k]);
+    const again = await A("fpiteam").one<{ act_on_task: { status: string } }>("select public.act_on_task($1,'approve',$2,null,$3,null)", [t2, r, k]);
     expect(again.act_on_task.status).toBe("duplicate");
     expect((await su.query("select count(*)::int c from approval_actions where request_id=$1 and action='approve'", [id])).rows[0].c).toBe(2);
   });
@@ -306,10 +305,8 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     const p1 = (await su.query("select r.id, rec.id rec from requests r join payment_records rec on rec.request_id=r.id where r.title like 'Tạm ứng 30%%'")).rows[0];
     await expectError(A("accountant").q("select public.confirm_payment($1)", [p1.rec]), "NOT_AUTHORIZED");
     await A("dpdirector").q("select public.confirm_payment($1)", [p1.rec]);
-    expect((await su.query("select count(*)::int c from post_reviews where request_id=$1", [p1.id])).rows[0].c).toBe(1);
-    const pr = (await su.query("select id from post_reviews where request_id=$1", [p1.id])).rows[0].id;
-    await expectError(A("fm").q("select public.complete_post_review($1,'ok',null)", [pr]), "(NOT_AUTHORIZED|NOT_FOUND)");
-    await A("fpiteam").q("select public.complete_post_review($1,'ok','Đầy đủ')", [pr]);
+    // Tom (2026-12-24): the final FC check is done on paper, so no post-review opens in the system
+    expect((await su.query("select count(*)::int c from post_reviews where request_id=$1", [p1.id])).rows[0].c).toBe(0);
     expect((await status(p1.id)).status).toBe("completed");
   });
 
