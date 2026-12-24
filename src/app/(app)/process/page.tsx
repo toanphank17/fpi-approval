@@ -55,7 +55,7 @@ export default async function ProcessPage() {
     }
     // after the CFO, the CEO is informed only; the final FC check is done on the paper copy
     if (st.some((s) => one(s.role)?.code === "cfo")) steps.push({ vi: "Thông báo CEO (Mr Lu, Mrs Thùy)", en: "Notice to the CEO", kind: "notify" });
-    steps.push({ vi: "FC check", en: "FC duyệt", kind: "paper" });
+    steps.push({ vi: "FC check", en: "FC check (on paper)", kind: "paper" });
     return steps;
   };
 

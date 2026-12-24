@@ -221,6 +221,7 @@ describe("revisions, concurrency and terminal states (cases 11-14)", () => {
     // the stale revision number is refused
     await expectError(A("fm").q("select public.act_on_task($1,'approve',$2,null,$3,null)", [await pendingTask(id), before, key()]), "STALE_REVISION");
     await decide("fm", id, "approve");
+    await decide("fpiteam", id, "approve");
     expect((await status(id)).status).toBe("approved");
   });
 
@@ -275,6 +276,7 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
   it("16. email failures are recorded in the outbox without touching the approval", async () => {
     const id = await makePurchase("requester", 1000000, 2);
     await decide("fm", id, "approve");
+    await decide("fpiteam", id, "approve");
     const mail = (await su.query("select id from email_outbox where request_id=$1 and event_type='fully_approved'", [id])).rows[0];
     expect(mail).toBeTruthy();
     await su.query("select public.complete_email($1,false,'mock',null,'SMTP timeout',false)", [mail.id]);
