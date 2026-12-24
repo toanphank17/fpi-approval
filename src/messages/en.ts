@@ -61,7 +61,7 @@ const en: Messages = {
     resetSent: "If this e-mail has an account, a password-reset link will arrive in a few minutes.",
     accountTitle: "My account", changePassword: "Change password", currentPassword: "Current password",
     currentInvalid: "The current password is incorrect.", failed: "Could not change the password. Please try again.", passwordChanged: "Password changed.",
-    pendingTitle: "Your account is awaiting access", pendingBody: "Your account has been created. An administrator has been notified and will assign the right role; the features will then appear here.",
+    firstPasswordTitle: "Set your own password", firstPasswordBody: "An administrator created your account with an initial password. Please choose a new password (at least 10 characters) to continue.", pendingTitle: "Your account is awaiting access", pendingBody: "Your account has been created. An administrator has been notified and will assign the right role; the features will then appear here.",
   },
   dashboard: {
     period: "Period", period_1m: "This month", period_3m: "3 months", period_6m: "6 months", period_12m: "12 months", tableView: "Show as table", month: "Month",

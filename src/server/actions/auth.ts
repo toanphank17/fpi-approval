@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { LOCALE_COOKIE } from "@/i18n/request";
 import { env } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const loginSchema = z.object({ email: z.string().email().max(254), password: z.string().min(1).max(200), next: z.string().optional() });
 
@@ -57,8 +58,14 @@ export async function setPassword(_prev: { error?: string; ok?: boolean } | unde
   const pw = String(formData.get("password") ?? "");
   if (pw.length < 10) return { error: "short" };
   const supabase = await createClient();
+  const { data: me } = await supabase.auth.getUser();
   const { error } = await supabase.auth.updateUser({ password: pw });
   if (error) return { error: "failed" };
+  // an account created by an administrator with an initial password must change it once (Tom, 2026-12-24)
+  if (me.user?.app_metadata?.must_change_password) {
+    await createAdminClient().auth.admin.updateUserById(me.user.id, { app_metadata: { ...me.user.app_metadata, must_change_password: false } });
+    await supabase.auth.refreshSession();
+  }
   redirect("/dashboard");
 }
 
@@ -124,5 +131,10 @@ export async function changePassword(_prev: { error?: string; ok?: boolean } | u
   if (check.error) return { error: "currentInvalid" };
   const { error } = await supabase.auth.updateUser({ password: pw });
   if (error) return { error: "failed" };
+  if (data.user.app_metadata?.must_change_password) {
+    await createAdminClient().auth.admin.updateUserById(data.user.id, { app_metadata: { ...data.user.app_metadata, must_change_password: false } });
+    await supabase.auth.refreshSession();
+    redirect("/dashboard");
+  }
   return { ok: true };
 }

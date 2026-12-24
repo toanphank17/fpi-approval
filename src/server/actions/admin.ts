@@ -69,7 +69,7 @@ export async function inviteUserAction(input: z.input<typeof inviteSchema>): Pro
   const { data, error } = d.password
     ? await admin.auth.admin.createUser({
         email: d.email, password: d.password, email_confirm: true,
-        user_metadata: { full_name: d.full_name }, app_metadata: { created_by_admin: true },
+        user_metadata: { full_name: d.full_name }, app_metadata: { created_by_admin: true, must_change_password: true },
       })
     : await admin.auth.admin.inviteUserByEmail(d.email, { redirectTo, data: { full_name: d.full_name } });
   if (error || !data.user) return { ok: false, error: { code: /already|exists/i.test(error?.message ?? "") ? "USER_EXISTS" : error?.code === "weak_password" ? "VALIDATION" : "INVITE_FAILED" } };

@@ -59,7 +59,7 @@ const vi = {
     resetSent: "Nếu email này có tài khoản, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút.",
     accountTitle: "Tài khoản của tôi", changePassword: "Đổi mật khẩu", currentPassword: "Mật khẩu hiện tại",
     currentInvalid: "Mật khẩu hiện tại không đúng.", failed: "Không thể đổi mật khẩu. Vui lòng thử lại.", passwordChanged: "Đã đổi mật khẩu.",
-    pendingTitle: "Tài khoản đang chờ cấp quyền", pendingBody: "Tài khoản của bạn đã được tạo. Quản trị viên đã được thông báo và sẽ cấp vai trò phù hợp; khi đó các chức năng sẽ hiển thị tại đây.",
+    firstPasswordTitle: "Đổi mật khẩu lần đầu", firstPasswordBody: "Tài khoản của bạn được quản trị viên tạo với mật khẩu ban đầu. Vui lòng đặt mật khẩu mới (ít nhất 10 ký tự) để bắt đầu sử dụng.", pendingTitle: "Tài khoản đang chờ cấp quyền", pendingBody: "Tài khoản của bạn đã được tạo. Quản trị viên đã được thông báo và sẽ cấp vai trò phù hợp; khi đó các chức năng sẽ hiển thị tại đây.",
   },
   dashboard: {
     period: "Khoảng thời gian", period_1m: "Tháng này", period_3m: "3 tháng", period_6m: "6 tháng", period_12m: "12 tháng", tableView: "Xem dạng bảng", month: "Tháng",
