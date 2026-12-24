@@ -8,7 +8,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin", "vietnamese"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "FPI Approval System", template: "%s · FPI Approval" },
+  title: { default: "DP Approval", template: "%s · DP Approval" },
   description: "Purchase and payment approval management for FPI and Đại Phát",
   robots: { index: false, follow: false },
 };

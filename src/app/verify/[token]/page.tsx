@@ -23,7 +23,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-4">
       <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between"><p className="text-sm font-semibold text-primary">FPI Approval System</p><LanguageSwitcher current={locale} /></div>
+        <div className="mb-4 flex items-center justify-between"><p className="text-sm font-semibold text-primary">DP Approval</p><LanguageSwitcher current={locale} /></div>
         <h1 className="text-lg font-semibold">{t("title")}</h1>
         {row ? (
           <div className="mt-4">

@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Drive, googleConfigured } from "./drive";
 
 const BUCKET = "request-documents";
-const ROOT_NAME = "FPI Approval System - Lưu trữ";
+const ROOT_NAME = "DP Approval - Lưu trữ";
 
 type Conn = { account_email: string; refresh_token: string; root_folder_id: string | null };
 

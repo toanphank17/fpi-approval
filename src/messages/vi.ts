@@ -1,5 +1,5 @@
 const vi = {
-  app: { name: "FPI Approval System", shortName: "FPI Approval", tagline: "Phê duyệt mua hàng & thanh toán FPI – Đại Phát" },
+  app: { name: "DP Approval", shortName: "DP Approval", tagline: "Phê duyệt mua hàng & thanh toán FPI – Đại Phát" },
   common: {
     save: "Lưu", saving: "Đang lưu…", reload: "Tải lại trang", saved: "Đã lưu", cancel: "Hủy", confirm: "Xác nhận", close: "Đóng", edit: "Sửa", delete: "Xóa",
     add: "Thêm", remove: "Bỏ", search: "Tìm kiếm", filter: "Lọc", reset: "Đặt lại", all: "Tất cả", none: "Không có", yes: "Có", no: "Không",

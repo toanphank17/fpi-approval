@@ -1,4 +1,4 @@
-# FPI Approval System
+# DP Approval
 
 Web application for online approval of **purchase requests (ĐNMH)** and **payment requests (ĐNTT)** at FPI and its
 subsidiary factory Đại Phát. It replaces paper forms, wet signatures and e-mail "OK/NG" replies with a configurable,

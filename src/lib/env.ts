@@ -7,7 +7,7 @@ const schema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
   APP_BASE_URL: z.string().url().default("http://localhost:3000"),
   EMAIL_PROVIDER: z.enum(["mock", "resend", "smtp"]).default("mock"),
-  EMAIL_FROM: z.string().default("FPI Approval System <no-reply@example.com>"),
+  EMAIL_FROM: z.string().default("DP Approval <no-reply@example.com>"),
   RESEND_API_KEY: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().optional(),

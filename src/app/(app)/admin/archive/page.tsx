@@ -44,7 +44,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
             ) : o?.connected ? (
               <>
                 <p>Đang lưu vào Drive của <b>{o.connected.email}</b> (kết nối lúc <DateText value={o.connected.connected_at} time />).</p>
-                <p className="text-muted-foreground">Thư mục trên Drive: <b>FPI Approval System - Lưu trữ / Năm / Tháng / Số đề nghị</b>.</p>
+                <p className="text-muted-foreground">Thư mục trên Drive: <b>DP Approval - Lưu trữ / Năm / Tháng / Số đề nghị</b>.</p>
                 <p>Lần chạy gần nhất: {o.connected.last_run_at ? <><DateText value={o.connected.last_run_at} time /> · {o.connected.last_run_note}</> : "chưa chạy"}</p>
               </>
             ) : <p>Chưa kết nối. Bấm <b>Kết nối Google Drive</b> và đăng nhập bằng <b>{o?.account}</b>.</p>}

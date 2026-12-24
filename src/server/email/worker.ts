@@ -37,3 +37,12 @@ export async function enqueueOverdue() {
   if (error) throw new Error(`enqueue_overdue_notifications: ${error.message}`);
   return data as number;
 }
+
+/** Monday morning (Asia/Bangkok): the weekly route A/B purchase summary for the CFO. Idempotent per ISO week. */
+export async function enqueueCfoWeeklyDigest(force = false) {
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Bangkok", weekday: "short" }).format(new Date());
+  if (!force && day !== "Mon") return 0;
+  const { data, error } = await createAdminClient().rpc("enqueue_cfo_weekly_digest");
+  if (error) throw new Error(`enqueue_cfo_weekly_digest: ${error.message}`);
+  return data as number;
+}

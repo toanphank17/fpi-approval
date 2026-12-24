@@ -36,7 +36,7 @@ function smtp(): EmailProvider {
       const transport = nodemailer.createTransport({ host: e.SMTP_HOST, port: e.SMTP_PORT ?? 587, secure: e.SMTP_SECURE === "true",
         auth: e.SMTP_USER ? { user: e.SMTP_USER.trim(), pass: (e.SMTP_PASSWORD ?? "").replace(/\s+/g, "") } : undefined });
       // Gmail and most mailbox SMTP servers only send as the signed-in account: keep EMAIL_FROM's display name, use that address
-      const name = /^\s*"?([^"<]+?)"?\s*</.exec(e.EMAIL_FROM)?.[1] ?? "FPI Approval System";
+      const name = /^\s*"?([^"<]+?)"?\s*</.exec(e.EMAIL_FROM)?.[1] ?? "DP Approval";
       const from = e.SMTP_USER?.includes("@") ? `"${name}" <${e.SMTP_USER.trim()}>` : e.EMAIL_FROM;
       try {
         const info = await transport.sendMail({ from, to: m.to, subject: m.subject, html: m.html, text: m.text, headers: { "X-Idempotency-Key": m.idempotencyKey } });

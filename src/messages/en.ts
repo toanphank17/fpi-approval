@@ -1,7 +1,7 @@
 import type { Messages } from "./vi";
 
 const en: Messages = {
-  app: { name: "FPI Approval System", shortName: "FPI Approval", tagline: "Purchase & payment approvals for FPI – Đại Phát" },
+  app: { name: "DP Approval", shortName: "DP Approval", tagline: "Purchase & payment approvals for FPI – Đại Phát" },
   common: {
     save: "Save", saving: "Saving…", reload: "Reload page", saved: "Saved", cancel: "Cancel", confirm: "Confirm", close: "Close", edit: "Edit", delete: "Delete",
     add: "Add", remove: "Remove", search: "Search", filter: "Filter", reset: "Reset", all: "All", none: "None", yes: "Yes", no: "No",

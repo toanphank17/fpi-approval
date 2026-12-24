@@ -83,7 +83,7 @@ function Footer({ ctx }: { ctx: PdfContext }) {
   return (
     <View style={s.footer} fixed>
       <View style={{ maxWidth: "75%" }}>
-        <Text>{L("In bởi", "Printed by")}: {ctx.printedBy} · {formatDateTime(ctx.printedAt, "vi")} · FPI Approval System</Text>
+        <Text>{L("In bởi", "Printed by")}: {ctx.printedBy} · {formatDateTime(ctx.printedAt, "vi")} · DP Approval</Text>
         <Text>{L("Phê duyệt trực tuyến được ghi nhận trong hệ thống; đây không phải chữ ký số dựa trên chứng thư số.",
           "Online approvals are recorded in the system; this is not a certificate-based digital signature.")}</Text>
         {ctx.verifyUrl ? <Text>{L("Xác thực", "Verify")}: {ctx.verifyUrl}</Text> : null}
@@ -353,7 +353,7 @@ export function RequestPdf({ ctx, kind }: { ctx: PdfContext; kind: PdfKind }) {
   const title = isPurchase ? ["ĐỀ NGHỊ MUA HÀNG", "PURCHASE REQUEST"] : ["ĐỀ NGHỊ THANH TOÁN", "PAYMENT REQUEST"];
   const pages: PdfKind[] = kind === "package" ? (isPurchase ? ["form", "comparison", "history"] : ["form", "history"]) : [kind];
   return (
-    <Document title={`${ctx.b.req.request_no} – ${kind}`} author="FPI Approval System" creator="FPI Approval System" producer="FPI Approval System">
+    <Document title={`${ctx.b.req.request_no} – ${kind}`} author="DP Approval" creator="DP Approval" producer="DP Approval">
       {pages.map((k) => (
         <Page key={k} size="A4" orientation={k === "comparison" && ctx.b.quotations.length > 3 ? "landscape" : "portrait"} style={s.page}>
           <Watermark ctx={ctx} />

@@ -22,7 +22,7 @@ const BUCKET = "request-documents";
 /** A one-page placeholder PDF (only ASCII text), used as the attached quotation / invoice. */
 function placeholderPdf(title: string): Uint8Array {
   const text = title.replace(/[^\x20-\x7e]/g, "?").replace(/[()\\]/g, "");
-  const stream = `BT /F1 14 Tf 60 760 Td (TEST DOCUMENT - FPI Approval System) Tj 0 -24 Td (${text}) Tj ET`;
+  const stream = `BT /F1 14 Tf 60 760 Td (TEST DOCUMENT - DP Approval) Tj 0 -24 Td (${text}) Tj ET`;
   const objs = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
