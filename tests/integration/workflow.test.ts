@@ -283,14 +283,15 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     expect((await status(id)).status).toBe("approved");
   });
 
-  it("enforces the 2/3 quotation rule and requester confirmation", async () => {
+  it("enforces the 2/3 quotation rule; a chosen supplier counts as confirmed", async () => {
     await expect(makePurchase("requester", 50000000, 2)).rejects.toThrow(/QUOTATIONS_INSUFFICIENT:2\/3/);
     await expect(makePurchase("requester", 1000000, 1)).rejects.toThrow(/QUOTATIONS_INSUFFICIENT:1\/2/);
     const draft = await makePurchase("requester", 1000000, 2, "other", false);
     await A("requester").q("select public.save_purchase_request($1,$2,$3)", [draft, await lv(draft), JSON.stringify({ purpose: "changed only purpose" })]);
     const item = (await su.query("select id from purchase_request_items where request_id=$1", [draft])).rows[0].id;
     await A("requester").q("select public.save_purchase_request($1,$2,$3)", [draft, await lv(draft), JSON.stringify({ items: [{ id: item, item_name: "Item", unit: "cái", quantity: 2, unit_price: 1000000 }] })]);
-    await expect(A("requester").q("select public.submit_request($1,$2,$3)", [draft, await lv(draft), key()])).rejects.toThrow(/SUPPLIER_NOT_CONFIRMED/);
+    // Tom (2026-12-24): choosing the recommended supplier is the confirmation, even after the items change
+    await A("requester").q("select public.submit_request($1,$2,$3)", [draft, await lv(draft), key()]);
   });
 
   it("audit logs are append-only, even for the database owner", async () => {
