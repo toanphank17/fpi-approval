@@ -31,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex min-w-0 flex-1 flex-col">
         {isDemoMode() ? <div className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900 no-print">{t("demoBanner")}</div> : null}
         <Header session={session} unread={count ?? 0} />
-        <main className="mx-auto w-full max-w-[1400px] flex-1 p-3 sm:p-5">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 p-3 sm:p-5 2xl:max-w-[1800px]">
           {mustChange ? (
             <div className="mx-auto mt-6 grid max-w-md gap-4">
               <Card className="p-5">

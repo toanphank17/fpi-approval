@@ -151,6 +151,7 @@ const en: Messages = {
     done: "Decision recorded.", submitDecision: "Confirm", returnDefault: "Previous stage (default)",
   },
   documents: {
+    viewerTitle: "Attachments", viewerEmpty: "No attachments yet.", viewerNoPreview: "This file type cannot be previewed.", openNewTab: "Open in new tab", download: "Download",
     title: "Documents", center: "Document Center", approvedTitle: "Approved Documents", upload: "Upload", dropzone: "Drag files here or click to select",
     allowed: "PDF, Excel, Word, JPG, PNG – up to 25 MB per file", category: "Category", file: "File", version: "Version", size: "Size",
     uploadedBy: "Uploaded by", uploadedAt: "Uploaded at", checksum: "SHA-256", locked: "Locked", unlocked: "Unlocked", replace: "Replace (new version)",

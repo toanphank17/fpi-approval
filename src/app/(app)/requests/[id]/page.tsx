@@ -15,6 +15,7 @@ import { Money, DateText } from "@/components/money";
 import { ApprovalTimeline } from "@/components/detail/timeline";
 import { DecisionPanel } from "@/components/detail/decision-panel";
 import { ComparisonTable } from "@/components/detail/comparison-table";
+import { AttachmentViewer } from "@/components/detail/attachment-viewer";
 import { DocumentsPanel } from "@/components/detail/documents-panel";
 import { CommentsPanel } from "@/components/detail/comments-panel";
 import { RevisionsPanel } from "@/components/detail/revisions-panel";
@@ -119,8 +120,8 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="order-2 min-w-0 lg:order-1">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_320px]">
+        <div className="order-2 min-w-0 lg:col-start-1 lg:row-start-1">
           <Card>
             <CardContent>
               <Tabs defaultValue="details">
@@ -237,7 +238,13 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
           </Card>
         </div>
 
-        <aside className="order-1 flex flex-col gap-4 lg:order-2">
+        {/* attachments next to the form, so approvers can read them while deciding (Tom, 2026-12-24) */}
+        <Card className="order-3 min-w-0 self-start lg:col-start-1 lg:row-start-2 2xl:sticky 2xl:top-4 2xl:col-start-2 2xl:row-start-1">
+          <CardHeader><CardTitle>{tdoc("viewerTitle")}</CardTitle></CardHeader>
+          <CardContent><AttachmentViewer documents={b.documents} categories={ref.categories} /></CardContent>
+        </Card>
+
+        <aside className="order-1 flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 2xl:col-start-3 2xl:row-span-1">
           {decision ? <Card className="border-accent"><CardContent>{decision}</CardContent></Card> : null}
           {b.postReviews[0]?.status === "pending" && hasPerm(session, "post_review.perform") ? (
             <Card className="border-accent">

@@ -149,6 +149,7 @@ const vi = {
     done: "Đã ghi nhận quyết định.", submitDecision: "Xác nhận", returnDefault: "Bước liền trước (mặc định)",
   },
   documents: {
+    viewerTitle: "File đính kèm", viewerEmpty: "Chưa có file đính kèm.", viewerNoPreview: "Không xem trước được loại file này.", openNewTab: "Mở tab mới", download: "Tải xuống",
     title: "Tài liệu", center: "Kho tài liệu", approvedTitle: "Tài liệu đã duyệt", upload: "Tải lên", dropzone: "Kéo thả file vào đây hoặc bấm để chọn",
     allowed: "PDF, Excel, Word, JPG, PNG – tối đa 25 MB/file", category: "Loại tài liệu", file: "File", version: "Phiên bản", size: "Dung lượng",
     uploadedBy: "Người tải", uploadedAt: "Thời gian", checksum: "SHA-256", locked: "Đã khóa", unlocked: "Chưa khóa", replace: "Thay thế (tạo phiên bản mới)",
