@@ -28,12 +28,16 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<Action
 const bad = (detail?: string): ActionResult<never> => ({ ok: false, error: { code: "INVALID_ACTION", detail } });
 
 // ---------------------------------------------------------------------------
-const createSchema = z.object({ type: z.enum(["purchase", "payment"]), company: uuid, department: uuid, title: text(200).min(3), classification });
+const createSchema = z.object({ type: z.enum(["purchase", "payment"]), company: uuid, department: uuid, title: text(200).min(3), classification, po_code: text(40).optional() });
 
 export async function createRequestAction(_prev: ActionResult<string> | undefined, formData: FormData): Promise<ActionResult<string>> {
   const p = createSchema.safeParse(Object.fromEntries(formData));
   if (!p.success) return { ok: false, error: { code: "VALIDATION_FAILED", detail: "TITLE_REQUIRED" } };
-  const r = await rpc<string>("create_request", { p_type: p.data.type, p_company: p.data.company, p_department: p.data.department, p_title: p.data.title, p_classification: p.data.classification });
+  // Tom (2026-12-25): the requester types the PO code of a purchase request; it is not generated
+  const poCode = p.data.type === "purchase" ? (p.data.po_code ?? "").trim().toUpperCase() : "";
+  if (p.data.type === "purchase" && !poCode) return { ok: false, error: { code: "PO_CODE_REQUIRED" } };
+  const r = await rpc<string>("create_request", { p_type: p.data.type, p_company: p.data.company, p_department: p.data.department, p_title: p.data.title,
+    p_classification: p.data.classification, ...(poCode ? { p_po_code: poCode } : {}) });
   if (!r.ok) return r;
   redirect(`/requests/${r.data}/edit`);
 }
@@ -53,12 +57,18 @@ const purchaseData = z.object({
   title: text(200).min(3).optional(), department_id: uuid.optional(), classification: classification.optional(),
   required_delivery_date: optDate, delivery_location: text(300).optional(), purpose: text(2000).optional(),
   items: z.array(purchaseItem).max(500).optional(),
+  po_code: text(40).optional(),
 }).strict();
 
 export async function savePurchaseAction(requestId: string, lockVersion: number, data: unknown): Promise<ActionResult<number>> {
   const p = purchaseData.safeParse(data);
   if (!uuid.safeParse(requestId).success || !p.success) return bad(p.error?.issues[0]?.path.join("."));
-  const r = await rpc<number>("save_purchase_request", { p_request: requestId, p_lock_version: lockVersion, p_data: p.data });
+  const { po_code: poCode, ...rest } = p.data;
+  const r = await rpc<number>("save_purchase_request", { p_request: requestId, p_lock_version: lockVersion, p_data: rest });
+  if (r.ok && poCode !== undefined && poCode.trim() !== "") {
+    const c = await rpc<null>("set_po_code", { p_request: requestId, p_code: poCode });
+    if (!c.ok) { revalidatePath(`/requests/${requestId}`); return c; }
+  }
   revalidatePath(`/requests/${requestId}`);
   return r;
 }

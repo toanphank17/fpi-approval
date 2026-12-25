@@ -17,7 +17,7 @@ import { cellInput, EditCell, Head, Lbl, predictRoute, routeColumns, Sheet, Shee
 export const CLS_LABEL: Record<string, string> = { steel: "Thép / Steel", carton: "Thùng / Carton", subcontract_sewing: "May gia công / Subcontract sewing", other: "Khác / Other" };
 
 export type PurchaseItemInput = { id?: string; key: string; item_code: string; item_name: string; specification: string; unit: string; quantity: string; unit_price: string; notes: string };
-export type PurchaseInput = { title: string; department_id: string; classification: string; required_delivery_date: string; delivery_location: string; purpose: string; items: PurchaseItemInput[] };
+export type PurchaseInput = { title: string; department_id: string; classification: string; required_delivery_date: string; delivery_location: string; purpose: string; items: PurchaseItemInput[]; po_code?: string };
 
 const CLASSES = ["steel", "carton", "subcontract_sewing", "other"] as const;
 const newKey = () => (typeof crypto !== "undefined" ? crypto.randomUUID() : String(Math.random()));
@@ -28,7 +28,7 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
   /** section 3 of the form (quotation comparison), rendered between the items and the approval section */
   quotations?: React.ReactNode;
   /** read-only header data of the paper form */
-  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; routeCols?: Record<string, { vi: string; en: string; hideInPrint?: boolean }[]>; quoteTotal: string | null };
+  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; routeCols?: Record<string, { vi: string; en: string; hideInPrint?: boolean }[]>; quoteTotal: string | null; poEditable?: boolean; poSuggest?: Record<string, string> };
 }) {
   const t = useTranslations("form");
   const tc = useTranslations("common");
@@ -37,19 +37,21 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
   const bus = useEditorBus();
   const [v, setV] = useState<PurchaseInput>(initial);
   const can = (f: string) => editable.includes(f);
-  const anyEditable = editable.some((f) => ["title", "department_id", "classification", "required_delivery_date", "delivery_location", "purpose", "items"].includes(f));
+  const anyEditable = !!sheet.poEditable || editable.some((f) => ["title", "department_id", "classification", "required_delivery_date", "delivery_location", "purpose", "items"].includes(f));
 
   const fieldsKey = editable.join(",");
+  const poEditable = !!sheet.poEditable;
   const save = useCallback(async (lock: number, val: PurchaseInput) => {
     const allowed = fieldsKey.split(",");
     const canSave = (f: string) => allowed.includes(f);
     const data: Record<string, unknown> = {};
     for (const f of ["title", "department_id", "classification", "required_delivery_date", "delivery_location", "purpose"] as const) if (canSave(f)) data[f] = val[f];
+    if (poEditable && (val.po_code ?? "").trim()) data.po_code = (val.po_code ?? "").trim();
     if (canSave("items")) data.items = val.items.filter((i) => i.item_name.trim() || i.unit.trim()).map(({ id, key: _key, ...rest }) => ({ ...(id ? { id } : {}), ...rest, quantity: rest.quantity || "0", unit_price: rest.unit_price || "0" }));
     const r = await savePurchaseAction(requestId, lock, data);
     if (r.ok) router.refresh();
     return r;
-  }, [requestId, fieldsKey, router]);
+  }, [requestId, fieldsKey, router, poEditable]);
 
   const auto = useAutosave(v, lockVersion, save, anyEditable, 1500, bus);
   useEffect(() => bus.register({ flush: auto.flush, getLock: auto.getLock }), [bus, auto.flush, auto.getLock]);
@@ -84,6 +86,9 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
         <colgroup><col className="w-[22%]" /><col className="w-[28%]" /><col className="w-[20%]" /><col className="w-[30%]" /></colgroup>
         <tbody>
           <tr><Lbl vi="Ngày đề nghị:" en="Request date" /><Val>{sheet.requestDate}</Val><Lbl vi="Số ĐNMH:" en="Request No.:" /><Val className="font-bold">{sheet.requestNo}</Val></tr>
+          <tr><Lbl vi="Mã PO (bắt buộc):" en="PO code (required)" htmlFor="po" />
+            <EditCell colSpan={3}><input id="po" className={cn(cellInput, "font-mono uppercase")} value={v.po_code ?? ""} maxLength={40} disabled={!sheet.poEditable}
+              placeholder={`VD / e.g. ${sheet.poSuggest?.[v.classification] ?? "261225_THEP_001_DNMH"}`} onChange={(e) => set("po_code", e.target.value.toUpperCase())} /></EditCell></tr>
           <tr><Lbl vi="Người đề nghị /" en="Requested by:" /><Val>{sheet.requester}</Val>
             <Lbl vi="Bộ phận /" en="Department:" htmlFor="dept" />
             <EditCell><select id="dept" className={cellInput} value={v.department_id} disabled={dis("department_id")} onChange={(e) => set("department_id", e.target.value)}>

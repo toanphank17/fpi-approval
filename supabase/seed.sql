@@ -158,7 +158,7 @@ returns uuid language plpgsql as $$
 declare v_req uuid; q jsonb; v_q uuid; v_sel uuid; v_items jsonb; i int; v_ids uuid[]; v_lines jsonb;
 begin
   perform pg_temp.act_as(p_email);
-  v_req := public.create_request('purchase', pg_temp.dp(), pg_temp.home_dept(p_email), p_title, p_class);
+  v_req := public.create_request('purchase', pg_temp.dp(), pg_temp.home_dept(p_email), p_title, p_class, public.suggest_po_code(p_class));
   perform public.save_purchase_request(v_req, pg_temp.lv(v_req), jsonb_build_object(
     'required_delivery_date', (current_date + 14)::text, 'delivery_location', 'Kho nhà máy Đại Phát (demo)',
     'purpose', 'Phục vụ sản xuất đơn hàng demo / Production of demo order', 'items', p_items));

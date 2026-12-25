@@ -37,7 +37,7 @@ async function attachDoc(req: string, category: string, email: string) {
 async function makePurchase(email: string, price: number, nQuotes: number, classification = "other", submit = true) {
   const I = await ids();
   const a = A(email);
-  const { create_request: id } = await a.one<{ create_request: string }>("select public.create_request('purchase',$1,$2,$3,$4)", [I.dp, I.prod, "Test PR " + price, classification]);
+  const { create_request: id } = await a.one<{ create_request: string }>("select public.create_request('purchase',$1,$2,$3,$4,public.suggest_po_code($4))", [I.dp, I.prod, "Test PR " + price, classification]);
   await a.q("select public.save_purchase_request($1,$2,$3)", [id, await lv(id), JSON.stringify({
     required_delivery_date: "2027-01-31", delivery_location: "Kho", purpose: "Test",
     items: [{ item_name: "Item", unit: "cái", quantity: 1, unit_price: price }] })]);
@@ -290,6 +290,28 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     const row = (await su.query("select status, retry_count, last_error from email_outbox where id=$1", [mail.id])).rows[0];
     expect(row).toMatchObject({ status: "failed", retry_count: 1, last_error: "SMTP timeout" });
     expect((await status(id)).status).toBe("approved");
+  });
+
+  it("PO code: typed by the requester, YYMMDD_CAT_NNN_DNMH with 3 digits, matching the category, unique, required to submit", async () => {
+    const id = await makePurchase("requester", 1000000, 2, "steel", false);
+    const ok = (await su.query("select po_code from requests where id=$1", [id])).rows[0].po_code as string;
+    expect(ok).toMatch(/^\d{6}_THEP_\d{3}_DNMH$/);
+    const set = (code: string) => A("requester").q("select public.set_po_code($1,$2)", [id, code]);
+    const day = ok.slice(0, 6);
+    await expectError(set(`${day}_THEP_12_DNMH`), "PO_CODE_FORMAT");
+    await expectError(set(`${day}_THEP_000_DNMH`), "PO_CODE_FORMAT");
+    await expectError(set(`261340_THEP_901_DNMH`), "PO_CODE_FORMAT");
+    await expectError(set(`${day}_KHAC_901_DNMH`), "PO_CODE_CATEGORY");
+    await expectError(A("fm").q("select public.set_po_code($1,$2)", [id, `${day}_THEP_901_DNMH`]), "NOT_AUTHORIZED");
+    const other = await makePurchase("requester", 1000000, 2, "steel", false);
+    const taken = (await su.query("select po_code from requests where id=$1", [other])).rows[0].po_code as string;
+    await expectError(set(taken), "PO_CODE_TAKEN");
+    await set(`${day}_thep_901_dnmh`); // stored upper-case
+    expect((await su.query("select po_code from requests where id=$1", [id])).rows[0].po_code).toBe(`${day}_THEP_901_DNMH`);
+    // no code, no submit
+    await su.query("update requests set po_code = null where id=$1", [other]);
+    await expectError(A("requester").q("select public.submit_request($1,$2,$3)", [other, await lv(other), key()]), "PO_CODE_REQUIRED");
+    await A("requester").q("select public.submit_request($1,$2,$3)", [id, await lv(id), key()]);
   });
 
   it("enforces the 2/3 quotation rule; a chosen supplier counts as confirmed", async () => {

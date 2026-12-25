@@ -35,8 +35,14 @@ test("requester creates a purchase draft and autosave persists it", async ({ pag
   await signIn(page, "requester");
   await page.goto("/requests/new?type=purchase");
   await page.getByLabel(/Tiêu đề/).fill("E2E – Bút bi văn phòng");
+  // the PO code is typed by the requester (the placeholder shows the next free number as an example)
+  const po = page.getByLabel("Mã PO");
+  const example = (await po.getAttribute("placeholder")) ?? "";
+  expect(example).toMatch(/^\d{6}_KHAC_\d{3}_DNMH$/);
+  await po.fill(example.toLowerCase());
   await page.getByRole("button", { name: /Tạo bản nháp/ }).click();
   await expect(page).toHaveURL(/\/edit$/);
+  await expect(page.locator("#po")).toHaveValue(example);
   await page.getByLabel("Lý do mua").fill("Kiểm thử tự động");
   await page.getByRole("button", { name: "Thêm dòng" }).click();
   await page.getByLabel("Tên hàng hóa vật tư dịch vụ").first().fill("Bút bi");

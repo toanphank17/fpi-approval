@@ -7,6 +7,7 @@ import { getRequestBundle } from "@/server/request-bundle";
 import { getRefData, pick, one } from "@/server/queries";
 import { createClient } from "@/lib/supabase/server";
 import { activeRouteColumns } from "@/server/route-columns";
+import { poSuggestions } from "@/server/po-code";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
@@ -82,14 +83,15 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
           {isPurchase ? (
             <>
               <PurchaseEditor requestId={id} lockVersion={r.lock_version} editable={b.ctx.fields} departments={departments}
-                sheet={{ ...sheetBase, quoteTotal: selectedQuote ? String(selectedQuote.total_payable) : null }}
+                sheet={{ ...sheetBase, quoteTotal: selectedQuote ? String(selectedQuote.total_payable) : null,
+                  poEditable: isRequester && ["draft", "returned"].includes(r.status), poSuggest: await poSuggestions(supabase) }}
                 quotations={<QuotationsEditor requestId={id} companyId={companyId} items={b.items} quotations={b.quotations} suppliers={(suppliers ?? []).map((s) => ({ id: s.id, name: s.name }))}
                 selectedId={(pr?.selected_quotation_id as string) ?? null} selectionReason={(pr?.selection_reason as string) ?? ""} confirmedAt={(pr?.quotation_confirmed_at as string) ?? null}
                 exception={!!pr?.quotation_exception} exceptionReason={(pr?.quotation_exception_reason as string) ?? ""} exceptionAllowed={!!company?.quotation_exception_enabled}
                 canEdit={b.ctx.fields.includes("quotations") && isRequester} canException={b.ctx.fields.includes("quotation_exception") && isRequester}
                 threshold={String(setting("routine_threshold_vnd", 50000000))} minBelow={setting("min_quotations_below", 2)} minAtOrAbove={setting("min_quotations_at_or_above", 3)} />}
                 initial={{
-                  title: r.title, department_id: deptId, classification: r.classification,
+                  title: r.title, department_id: deptId, classification: r.classification, po_code: (r as { po_code?: string | null }).po_code ?? "",
                   required_delivery_date: (pr?.required_delivery_date as string) ?? "", delivery_location: (pr?.delivery_location as string) ?? "", purpose: (pr?.purpose as string) ?? "",
                   items: b.items.map((i) => ({ id: i.id, key: i.id, item_code: i.item_code ?? "", item_name: i.item_name, specification: i.specification ?? "", unit: i.unit,
                     quantity: String(Number(i.quantity)), unit_price: String(Number(i.unit_price)), notes: i.notes ?? "" })),

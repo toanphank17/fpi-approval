@@ -132,8 +132,9 @@ export async function createTestCasesAction(): Promise<{ ok: boolean; results: T
       if (!purchase) { res.note = `chờ ĐNMH tuyến ${c.route} được duyệt xong, rồi bấm lại nút này`; continue; }
     }
     try {
+      const poCode = c.kind === "purchase" ? await call<string>(db, "suggest_po_code", { p_classification: c.classification }) : null;
       const id = await call<string>(db, "create_request", { p_type: c.kind, p_company: dp.id, p_department: department, p_title: c.title,
-        p_classification: c.kind === "purchase" ? c.classification : purchase!.classification });
+        p_classification: c.kind === "purchase" ? c.classification : purchase!.classification, ...(poCode ? { p_po_code: poCode } : {}) });
       res.id = id;
       let lock = (await lockOf(db, id)).lock_version;
       if (c.kind === "purchase") {
