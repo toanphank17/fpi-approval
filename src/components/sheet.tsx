@@ -73,7 +73,7 @@ export function routeColumns(type: "purchase" | "payment", route: string | null)
     return base;
   }
   if (route === "S" || route === "B") return [...base, fpi, cfo, { vi: "Ms Thùy phê duyệt", en: "Ms Thùy approval" }, fc];
-  if (route === "A") return [...base, fpi, fc];
+  if (route === "A") return [...base, fc];
   return base;
 }
 

@@ -17,6 +17,7 @@ const SUBJECT: Record<string, Record<Locale, string>> = {
   request_returned: { vi: "{no} bị trả lại để chỉnh sửa", en: "{no} was returned for revision" },
   request_rejected: { vi: "{no} bị từ chối", en: "{no} was rejected" },
   fully_approved: { vi: "{no} đã được phê duyệt", en: "{no} has been fully approved" },
+  fc_notice: { vi: "[Thông báo] {no} đã được Giám đốc nhà máy phê duyệt", en: "[For information] {no} was approved by the factory manager" },
   ceo_notice: { vi: "[Thông báo] {no} đã được phê duyệt xong", en: "[For information] {no} is fully approved" },
   overdue_approval: { vi: "[Quá hạn] {no} – {stage}", en: "[Overdue] {no} – {stage}" },
   post_review_required: { vi: "[Hậu kiểm] {no}", en: "[Post-review] {no}" },

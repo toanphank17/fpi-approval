@@ -190,7 +190,7 @@ const en: Messages = {
     title: "Notifications", markAllRead: "Mark all as read", unread: "Unread", empty: "No notifications.", viewAll: "View all",
     event_request_submitted: "You submitted {no}", event_request_resubmitted: "You resubmitted {no}", event_approval_required: "{no} needs your action ({stage})",
     event_stage_approved: "{no} passed {stage}", event_request_returned: "{no} was returned", event_request_rejected: "{no} was rejected",
-    event_fully_approved: "{no} is fully approved", event_ceo_notice: "For information: {no} is fully approved", event_overdue_approval: "{no} is overdue ({stage})",
+    event_fully_approved: "{no} is fully approved", event_fc_notice: "For information: {no} was approved by the factory manager", event_ceo_notice: "For information: {no} is fully approved", event_overdue_approval: "{no} is overdue ({stage})",
     event_post_review_required: "{no} requires post-review", event_payment_recorded: "Payment recorded for {no}", event_mentioned: "You were mentioned in {no}",
     event_comment_added: "New comment on {no}", event_user_registered: "{name} ({email}) signed up and is awaiting access", event_post_review_exception: "{no} has a post-review exception", event_post_review_completed: "{no} has passed FPI post-review",
   },

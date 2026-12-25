@@ -222,8 +222,7 @@ describe("revisions, concurrency and terminal states (cases 11-14)", () => {
     expect(instances).toEqual(["superseded", "active"]);
     // the stale revision number is refused
     await expectError(A("fm").q("select public.act_on_task($1,'approve',$2,null,$3,null)", [await pendingTask(id), before, key()]), "STALE_REVISION");
-    await decide("fm", id, "approve");
-    await decide("fpiteam", id, "approve");
+    await decide("fm", id, "approve"); // ĐNMH A: FC is notified only
     expect((await status(id)).status).toBe("approved");
   });
 
@@ -278,7 +277,8 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
   it("16. email failures are recorded in the outbox without touching the approval", async () => {
     const id = await makePurchase("requester", 1000000, 2);
     await decide("fm", id, "approve");
-    await decide("fpiteam", id, "approve");
+    // ĐNMH A: the FC gets an in-app notice instead of an approval step
+    expect((await su.query("select count(*)::int c from notifications n join profiles p on p.id=n.user_id where n.request_id=$1 and n.event_type='fc_notice' and p.email='fpiteam@fpi-demo.test'", [id])).rows[0].c).toBe(1);
     const mail = (await su.query("select id from email_outbox where request_id=$1 and event_type='fully_approved'", [id])).rows[0];
     expect(mail).toBeTruthy();
     // Tom (2026-12-25): approvers get in-app notices only; the one email goes to the requester when fully approved

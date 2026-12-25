@@ -54,7 +54,9 @@ export default async function ProcessPage() {
       return steps;
     }
     // after the CFO (and Ms Thùy), the CEO is informed; the final FC check is done on the paper copy
-    if (code === "PAY_S" && !st.some((s) => one(s.role)?.code === "cfo")) {
+    if (code === "PR_A" && !st.some((s) => one(s.role)?.code === "fpi_team")) {
+      steps.push({ vi: "Thông báo FPI (FC)", en: "Notice to FPI (FC)", kind: "notify" });
+    } else if (code === "PAY_S" && !st.some((s) => one(s.role)?.code === "cfo")) {
       steps.push({ vi: "Thông báo CFO, Ms Thùy, Mr Lu", en: "Notice to the CFO and the CEO", kind: "notify" });
     } else if (st.some((s) => one(s.role)?.code === "cfo")) {
       const thuyApproves = st.some((s) => one(s.role)?.code === "ceo_approver");

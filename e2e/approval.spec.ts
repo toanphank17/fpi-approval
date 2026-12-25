@@ -13,7 +13,7 @@ test("factory manager approves a Route A purchase request from the inbox", async
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(`ĐNMH_${SEED_DAY}_03`);
   await dialog.getByRole("button", { name: "Xác nhận" }).click();
-  await expect.poll(async () => (await requestByNo(`ĐNMH_${SEED_DAY}_03`)).status).toBe("pending_approval"); // next: FPI approval
+  await expect.poll(async () => (await requestByNo(`ĐNMH_${SEED_DAY}_03`)).status).toBe("approved"); // ĐNMH A: FC is notified only
   await page.reload();
   await expect(page.getByText("Đã duyệt").first()).toBeVisible();
 });

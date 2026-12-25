@@ -188,7 +188,7 @@ const vi = {
     title: "Thông báo", markAllRead: "Đánh dấu tất cả đã đọc", unread: "Chưa đọc", empty: "Không có thông báo.", viewAll: "Xem tất cả",
     event_request_submitted: "Bạn đã gửi {no}", event_request_resubmitted: "Bạn đã gửi lại {no}", event_approval_required: "{no} cần bạn xử lý ({stage})",
     event_stage_approved: "{no} đã qua bước {stage}", event_request_returned: "{no} bị trả lại", event_request_rejected: "{no} bị từ chối",
-    event_fully_approved: "{no} đã được phê duyệt hoàn toàn", event_ceo_notice: "Thông báo: {no} đã được phê duyệt xong", event_overdue_approval: "{no} quá hạn xử lý ({stage})",
+    event_fully_approved: "{no} đã được phê duyệt hoàn toàn", event_fc_notice: "Thông báo: {no} đã được Giám đốc nhà máy phê duyệt", event_ceo_notice: "Thông báo: {no} đã được phê duyệt xong", event_overdue_approval: "{no} quá hạn xử lý ({stage})",
     event_post_review_required: "{no} cần hậu kiểm", event_payment_recorded: "Đã ghi nhận thanh toán cho {no}", event_mentioned: "Bạn được nhắc đến trong {no}",
     event_comment_added: "Bình luận mới trong {no}", event_user_registered: "{name} ({email}) vừa đăng ký, chờ cấp quyền", event_post_review_exception: "{no} có ngoại lệ hậu kiểm", event_post_review_completed: "{no} đã được FPI hậu kiểm xong",
   },
