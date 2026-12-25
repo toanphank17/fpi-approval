@@ -169,7 +169,7 @@ const vi = {
     title: "Ghi nhận thanh toán", record: "Ghi nhận thanh toán", amount: "Số tiền đã chi", paidAt: "Ngày chi", method: "Hình thức", bankRef: "Số UNC / tham chiếu",
     evidence: "Chứng từ chuyển tiền", note: "Ghi chú", recordedBy: "Người lập (maker)", confirmedBy: "Người duyệt lệnh (checker)", confirm: "Xác nhận đã chi",
     void: "Hủy ghi nhận", status_recorded: "Chờ xác nhận", status_confirmed: "Đã xác nhận", status_voided: "Đã hủy", makerChecker: "Người xác nhận phải khác người lập.",
-    empty: "Chưa có ghi nhận thanh toán.", selectEvidence: "— Chọn chứng từ —", evidenceHint: "Tải chứng từ loại \"Ủy nhiệm chi / Báo nợ\" ở tab Tài liệu trước.",
+    empty: "Chưa có ghi nhận thanh toán.", selectEvidence: "— Chọn chứng từ —", evidenceHint: "Tải ủy nhiệm chi / báo nợ ở tab Tài liệu trước (phiếu đã duyệt thì file tải lên được tính là chứng từ chuyển tiền).", awaitingTitle: "ĐNTT đã duyệt, chờ ghi nhận thanh toán", awaitingEmpty: "Không có ĐNTT nào đang chờ ghi nhận.", approvedAmount: "Số tiền duyệt", recorded: "Đã ghi nhận", remaining: "Còn lại", openToRecord: "Ghi nhận",
     voidReason: "Lý do hủy",
   },
   catalog: {

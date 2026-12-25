@@ -171,7 +171,7 @@ const en: Messages = {
     title: "Payment Records", record: "Record payment", amount: "Amount paid", paidAt: "Payment date", method: "Method", bankRef: "Bank reference",
     evidence: "Transfer evidence", note: "Note", recordedBy: "Recorded by (maker)", confirmedBy: "Confirmed by (checker)", confirm: "Confirm payment",
     void: "Void record", status_recorded: "Awaiting confirmation", status_confirmed: "Confirmed", status_voided: "Voided", makerChecker: "The confirmer must be a different person from the maker.",
-    empty: "No payment records yet.", selectEvidence: "— Select document —", evidenceHint: "Upload a \"Bank transfer evidence\" document in the Documents tab first.",
+    empty: "No payment records yet.", selectEvidence: "— Select document —", evidenceHint: "Upload the bank transfer evidence in the Documents tab first (once the request is approved, uploads count as transfer evidence).", awaitingTitle: "Approved payment requests awaiting payment records", awaitingEmpty: "No payment request is awaiting a record.", approvedAmount: "Approved amount", recorded: "Recorded", remaining: "Remaining", openToRecord: "Record",
     voidReason: "Reason for voiding",
   },
   catalog: {

@@ -27,8 +27,9 @@ import { duplicateFormAction } from "@/server/actions/requests";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
 import { PaymentFormSheet, PurchaseFormSheet } from "@/components/detail/form-sheet";
 
-export default async function RequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function RequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
+  const { tab } = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const session = await requireSession();
   const b = await getRequestBundle(id);
@@ -41,7 +42,6 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   const tcl = await getTranslations("classification");
   const tpt = await getTranslations("paymentType");
   const tpm = await getTranslations("paymentMethod");
-  const tdc = await getTranslations("docCategory");
   const tdoc = await getTranslations("documents");
   const ref = await getRefData();
   const company = ref.companies.find((c) => c.id === b.req.company_id);
@@ -124,7 +124,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
         <div className="order-2 min-w-0 lg:col-start-1 lg:row-start-1">
           <Card>
             <CardContent>
-              <Tabs defaultValue="details">
+              <Tabs defaultValue={tab === "overview" ? "overview" : "details"}>
                 <TabsList>
                   <TabsTrigger value="details">{t("formTab")}</TabsTrigger>
                   <TabsTrigger value="overview">{t("overview")}</TabsTrigger>
@@ -176,18 +176,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                     </div>
                   ) : null}
 
-                  <div className="mt-5">
-                    <h3 className="mb-2 text-sm font-semibold">{tdoc("checklist")}</h3>
-                    <ul className="grid gap-1 sm:grid-cols-2">
-                      {b.checklist.filter((c) => c.applies).map((c) => (
-                        <li key={c.category + c.stage_key} className="flex items-center gap-2 text-sm">
-                          <span className={c.present ? "text-green-600" : c.is_required ? "text-red-600" : "text-muted-foreground"} aria-hidden>{c.present ? "✓" : c.is_required ? "✗" : "○"}</span>
-                          {tdc(c.category as "other")}
-                          <span className="text-xs text-muted-foreground">({c.is_required ? tdoc("requiredLabel") : tdoc("recommended")} · {c.present ? tdoc("present") : tdoc("missing")})</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  {/* the per-type document checklist is gone: any uploaded file counts (Tom, 2026-12-25) */}
 
                   {executed ? (
                     <div className="mt-5 flex flex-col gap-4">

@@ -23,6 +23,15 @@ export default async function PaymentRecordsPage({ searchParams }: { searchParam
     .order("recorded_at", { ascending: false }).limit(300);
   if (sp.status && ["recorded", "confirmed", "voided"].includes(sp.status)) q = q.eq("status", sp.status);
   const { data } = await q;
+  // approved payment requests still to be (fully) paid: the place to start a record (Tom, 2026-12-25)
+  const { data: open } = await supabase.from("requests")
+    .select("id, request_no, title, total_amount, status, pay:payment_requests!payment_requests_request_id_fkey(beneficiary_name, records:payment_records!payment_records_request_id_fkey(amount, status))")
+    .eq("request_type", "payment").in("status", ["approved", "in_execution"]).order("updated_at", { ascending: false }).limit(200);
+  const awaiting = (open ?? []).map((r) => {
+    const pay = one(r.pay as never) as { beneficiary_name: string | null; records: { amount: number | string; status: string }[] | null } | null;
+    const paid = (pay?.records ?? []).filter((x) => x.status !== "voided").reduce((a, x) => a + BigInt(x.amount), BigInt(0));
+    return { id: r.id, request_no: r.request_no, title: r.title, beneficiary: pay?.beneficiary_name ?? null, total: BigInt(r.total_amount ?? 0), paid };
+  }).filter((r) => r.paid < r.total);
   const rows = (data ?? []).map((r) => {
     const pay = one(r.pay as never) as { beneficiary_name: string | null; request: unknown } | null;
     return { ...r, beneficiary: pay?.beneficiary_name, request: one(pay?.request as never) as { id: string; request_no: string; title: string } | null,
@@ -38,6 +47,25 @@ export default async function PaymentRecordsPage({ searchParams }: { searchParam
             </Link>
           ))}
         </div>} />
+      <Card className="mb-4">
+        <h2 className="border-b px-4 py-3 text-sm font-semibold">{t("awaitingTitle")}</h2>
+        {!awaiting.length ? <EmptyState title={t("awaitingEmpty")} /> : (
+          <Table>
+            <THead><TR><TH>{tc("request")}</TH><TH className="text-right">{t("approvedAmount")}</TH><TH className="text-right">{t("recorded")}</TH><TH className="text-right">{t("remaining")}</TH><TH /></TR></THead>
+            <TBody>
+              {awaiting.map((r) => (
+                <TR key={r.id}>
+                  <TD><Link className="font-medium text-primary hover:underline" href={`/requests/${r.id}?tab=overview`}>{r.request_no}</Link><p className="max-w-64 truncate text-xs text-muted-foreground">{r.beneficiary ?? r.title}</p></TD>
+                  <TD className="text-right"><Money value={r.total.toString()} /></TD>
+                  <TD className="text-right"><Money value={r.paid.toString()} /></TD>
+                  <TD className="text-right font-medium"><Money value={(r.total - r.paid).toString()} /></TD>
+                  <TD className="text-right"><Link href={`/requests/${r.id}?tab=overview`} className="rounded-md border px-2.5 py-1 text-sm hover:bg-muted">{t("openToRecord")}</Link></TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        )}
+      </Card>
       <Card>
         {!rows.length ? <EmptyState title={t("empty")} /> : (
           <Table>
