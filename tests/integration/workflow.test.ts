@@ -277,8 +277,10 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
   it("16. email failures are recorded in the outbox without touching the approval", async () => {
     const id = await makePurchase("requester", 1000000, 2);
     await decide("fm", id, "approve");
-    // ĐNMH A: the FC gets an in-app notice instead of an approval step
-    expect((await su.query("select count(*)::int c from notifications n join profiles p on p.id=n.user_id where n.request_id=$1 and n.event_type='fc_notice' and p.email='fpiteam@fpi-demo.test'", [id])).rows[0].c).toBe(1);
+    // ĐNMH A: no FPI approval step; FC, CFO, Ms Thùy and the CEO are asked (in-app) for the document post-review
+    const asked = (await su.query("select array_agg(distinct p.email order by p.email) e from notifications n join profiles p on p.id=n.user_id where n.request_id=$1 and n.event_type='post_review_required'", [id])).rows[0].e;
+    expect(asked).toEqual(expect.arrayContaining(["cfo@fpi-demo.test", "fpidirector@fpi-demo.test", "fpiteam@fpi-demo.test"]));
+    expect(asked).not.toContain("requester@fpi-demo.test");
     const mail = (await su.query("select id from email_outbox where request_id=$1 and event_type='fully_approved'", [id])).rows[0];
     expect(mail).toBeTruthy();
     // Tom (2026-12-25): approvers get in-app notices only; the one email goes to the requester when fully approved
@@ -290,6 +292,26 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     const row = (await su.query("select status, retry_count, last_error from email_outbox where id=$1", [mail.id])).rows[0];
     expect(row).toMatchObject({ status: "failed", retry_count: 1, last_error: "SMTP timeout" });
     expect((await status(id)).status).toBe("approved");
+  });
+
+  it("ĐNMH A post-review: any of FC, CFO, Ms Thùy, CEO completes it; FPI finance roles record and confirm Đại Phát payments", async () => {
+    const id = await makePurchase("requester", 1000000, 2);
+    await decide("fm", id, "approve");
+    expect((await status(id)).status).toBe("approved");
+    const review = (await su.query("select id from post_reviews where request_id=$1 and status='pending'", [id])).rows[0].id;
+    await expectError(A("fm").q("select public.complete_post_review($1,'ok',null)", [review]), "NOT_AUTHORIZED");
+    const inbox = (await A("cfo").q("select * from public.my_inbox() where kind = 'post_review'")).filter((x) => x.request_id === id);
+    expect(inbox).toHaveLength(1);
+    await A("cfo").q("select public.complete_post_review($1,'ok','Đủ giấy tờ')", [review]);
+    expect((await status(id)).status).toBe("completed");
+
+    // payment records: FPI finance roles (CFO, FC) may confirm a Đại Phát payment recorded by the accountant
+    const rec = (await su.query("select rec.id from payment_records rec where rec.status='recorded' limit 1")).rows[0]?.id;
+    expect(rec).toBeTruthy();
+    for (const who of ["cfo", "fpiteam"]) {
+      const tasks = await A(who).q("select task_id from public.my_inbox() where kind = 'payment_confirmation'");
+      expect(tasks.map((x) => x.task_id)).toContain(rec);
+    }
   });
 
   it("PO code: typed by the requester, YYMMDD_CAT_NNN_DNMH with 3 digits, matching the category, unique, required to submit", async () => {

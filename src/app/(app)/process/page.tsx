@@ -48,6 +48,12 @@ export default async function ProcessPage() {
       return { vi: s.name_vi, en: s.name_en, kind: s.stage_kind === "review" ? "review" : "approval",
         hidden: !!s.hide_in_print, cc: FPI_CC_ROLES.has(code) };
     });
+    if (v.post_review_enabled && type === "purchase") {
+      // Tom (2026-12-25): after approval, FC, CFO, Ms Thùy or the CEO checks that the documents are complete
+      steps.push({ vi: "Hậu kiểm chứng từ (FC, CFO, Ms Thùy, CEO)", en: "Document post-review (FC, CFO, Ms Thùy, CEO)", kind: "check" });
+      steps.push({ vi: "FC check", en: "FC check (on paper)", kind: "paper" });
+      return steps;
+    }
     if (v.post_review_enabled) {
       steps.push(type === "payment" ? { vi: "Thanh toán", en: "Payment", kind: "execute" } : { vi: "Đặt hàng (PO)", en: "Purchase order", kind: "execute" });
       steps.push({ vi: "FPI (FC) kiểm tra", en: "FPI (FC) check", kind: "check", cc: true });
