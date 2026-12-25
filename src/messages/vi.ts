@@ -157,7 +157,7 @@ const vi = {
     present: "Đã có", missing: "Còn thiếu", notApplicable: "Không áp dụng", uploading: "Đang tải {name}… {pct}%", verifying: "Đang kiểm tra toàn vẹn…",
     uploadDone: "Đã tải lên {name}", tooLarge: "{name} vượt quá 25 MB", badType: "{name}: định dạng không được phép", empty: "Chưa có tài liệu.",
     noUploadPermission: "Bạn không có quyền tải tài liệu ở bước hiện tại.", stage: "Bước", request: "Yêu cầu", previewUnavailable: "Không xem trước được định dạng này. Hãy tải xuống.",
-    removeDoc: "Gỡ tài liệu (chưa khóa)",
+    removeDoc: "Gỡ tài liệu (chưa khóa)", changeCategory: "Đổi loại tài liệu",
   },
   docCategory: {
     purchase_request: "Đề nghị mua hàng", supplier_quotation: "Báo giá nhà cung cấp", contract: "Hợp đồng", purchase_order: "Đơn đặt hàng (PO)",
@@ -225,7 +225,7 @@ const vi = {
     ONLY_REQUESTER_SUBMITS: "Chỉ người đề nghị mới được gửi duyệt.", TASK_NOT_PENDING: "Bước này đã được xử lý.", TASK_NOT_CURRENT: "Đây không phải bước hiện tại.",
     STALE_REVISION: "Nội dung đã thay đổi. Hãy tải lại để duyệt phiên bản mới nhất.", ACTION_NOT_ALLOWED_AT_STAGE: "Thao tác không được phép ở bước này.",
     REASON_REQUIRED: "Vui lòng nhập lý do.", INVALID_RETURN_DESTINATION: "Bước trả về không hợp lệ.", IDEMPOTENCY_CONFLICT: "Yêu cầu trùng lặp.",
-    IDEMPOTENCY_KEY_REQUIRED: "Thiếu mã chống trùng lặp.", RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.", DOCUMENTS_MISSING: "Thiếu chứng từ bắt buộc.",
+    IDEMPOTENCY_KEY_REQUIRED: "Thiếu mã chống trùng lặp.", RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.", DOCUMENTS_MISSING: "Cần đính kèm ít nhất một file ở mục Tài liệu.",
     DOCUMENT_LOCKED: "Tài liệu đã khóa, không thể sửa hoặc xóa.", UPLOAD_NOT_ALLOWED: "Bạn không được tải tài liệu ở bước này.", REPLACE_NOT_ALLOWED: "Bạn không được thay thế tài liệu gốc.",
     FILE_TYPE_NOT_ALLOWED: "Định dạng file không được phép.", FILE_TOO_LARGE: "File vượt quá 25 MB.", CHECKSUM_MISMATCH: "File tải lên không khớp mã kiểm tra.",
     INVALID_SUPPLIER: "Nhà cung cấp không hợp lệ.", INVALID_QUOTATION: "Báo giá không hợp lệ.", ONLY_REQUESTER_CONFIRMS_QUOTATION: "Chỉ người đề nghị xác nhận NCC đề xuất.",
@@ -247,7 +247,7 @@ const vi = {
     SUPPLIER_NOT_CONFIRMED: "Người đề nghị cần xác nhận NCC đề xuất.", QUOTATIONS_INSUFFICIENT: "Chưa đủ báo giá tương đương ({detail}).",
     PAYMENT_PURPOSE_REQUIRED: "Nhập nội dung thanh toán.", BENEFICIARY_REQUIRED: "Nhập đơn vị thụ hưởng.", BANK_DETAILS_REQUIRED: "Nhập số tài khoản và ngân hàng.",
     PURCHASE_NOT_YOURS: "ĐNMH liên quan phải là đề nghị của chính người đề nghị thanh toán.", PURCHASE_REFERENCE_REQUIRED: "Chọn đề nghị mua hàng (ĐNMH) đã duyệt mà khoản thanh toán này thuộc về.", INVOICE_REQUIRED: "Thanh toán thường cần số hóa đơn.", DUE_DATE_REQUIRED: "Nhập hạn thanh toán.", AMOUNT_REQUIRED: "Tổng tiền phải lớn hơn 0.",
-    DOCUMENTS_MISSING: "Thiếu chứng từ: {detail}.", required: "Bắt buộc", positive: "Phải lớn hơn 0", tooLong: "Quá dài", invalidNumber: "Số không hợp lệ",
+    DOCUMENTS_MISSING: "Cần đính kèm ít nhất một file (báo giá, hóa đơn, hợp đồng...) ở mục Tài liệu.", required: "Bắt buộc", positive: "Phải lớn hơn 0", tooLong: "Quá dài", invalidNumber: "Số không hợp lệ",
     minChars: "Tối thiểu {n} ký tự",
   },
   pdf: {

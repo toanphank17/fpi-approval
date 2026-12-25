@@ -228,7 +228,8 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
                 <TabsContent value="documents">
                   {!b.ctx?.can_upload && ["in_review", "pending_approval"].includes(r.status) ? <Alert tone="info" className="mb-3">{t("lockedNotice")}</Alert> : null}
                   <DocumentsPanel requestId={r.id} documents={b.documents} categories={ref.categories} canUpload={!!b.ctx?.can_upload || (!isPurchase && hasPerm(session, "payment.record") && ["approved", "in_execution"].includes(r.status))}
-                    canReplace={!!b.ctx?.can_replace} onlyCategories={!b.ctx?.can_upload && !isPurchase ? ["bank_transfer_evidence"] : undefined} />
+                    canReplace={!!b.ctx?.can_replace} onlyCategories={!b.ctx?.can_upload && !isPurchase ? ["bank_transfer_evidence"] : undefined}
+                    defaultCategory="other" />
                 </TabsContent>
                 <TabsContent value="history"><HistoryPanel b={b} /></TabsContent>
                 <TabsContent value="comments"><CommentsPanel requestId={r.id} comments={b.comments} canComment={canComment} people={people} /></TabsContent>

@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { requestByNo, signIn, SEED_DAY } from "./helpers";
+import { requestByNo, signIn, SEED_YMD } from "./helpers";
 
 test("mobile approver sees the summary and a sticky decision bar", async ({ page }) => {
-  const req = await requestByNo(`ĐNTT_${SEED_DAY}_04`); // payment Route B, pending factory manager
+  const req = await requestByNo(`DNTT_${SEED_YMD}_004`); // payment Route B, pending factory manager
   await signIn(page, "fm");
   await page.goto(`/requests/${req.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

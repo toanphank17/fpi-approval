@@ -375,10 +375,12 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     expect(await A("fm").q("select id from requests where id=$1", [draft])).toHaveLength(1);
   });
 
-  it("required documents block submission (supplier quotation file)", async () => {
+  it("submission needs at least one attached file, of any type (Tom, 2026-12-25)", async () => {
     const draft = await makePurchase("requester", 3000000, 2, "other", false);
     await su.query("update documents set is_removed = true where request_id=$1", [draft]);
-    await expect(A("requester").q("select public.submit_request($1,$2,$3)", [draft, await lv(draft), key()])).rejects.toThrow(/DOCUMENTS_MISSING:supplier_quotation/);
+    await expect(A("requester").q("select public.submit_request($1,$2,$3)", [draft, await lv(draft), key()])).rejects.toThrow(/DOCUMENTS_MISSING:any/);
+    await attachDoc(draft, "other", "requester@fpi-demo.test");
+    await A("requester").q("select public.submit_request($1,$2,$3)", [draft, await lv(draft), key()]);
   });
 
   it("PDF exports and downloads are audited only for users who can view the request", async () => {

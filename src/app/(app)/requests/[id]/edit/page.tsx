@@ -126,7 +126,8 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
           <Card>
             <CardHeader><CardTitle>{td("documents")}</CardTitle></CardHeader>
             <CardContent>
-              <DocumentsPanel requestId={id} documents={b.documents} categories={ref.categories} canUpload={b.ctx.can_upload} canReplace={b.ctx.can_replace} />
+              <DocumentsPanel requestId={id} documents={b.documents} categories={ref.categories} canUpload={b.ctx.can_upload} canReplace={b.ctx.can_replace}
+                defaultCategory="other" />
             </CardContent>
           </Card>
         </div>

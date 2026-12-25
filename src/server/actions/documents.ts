@@ -67,3 +67,4 @@ export async function removeDocumentAction(documentId: string, requestId: string
   revalidatePath(`/requests/${requestId}`);
   return { ok: true, data: null };
 }
+

@@ -159,7 +159,7 @@ const en: Messages = {
     present: "Present", missing: "Missing", notApplicable: "Not applicable", uploading: "Uploading {name}… {pct}%", verifying: "Verifying integrity…",
     uploadDone: "Uploaded {name}", tooLarge: "{name} exceeds 25 MB", badType: "{name}: file type not allowed", empty: "No documents yet.",
     noUploadPermission: "You cannot upload documents at the current stage.", stage: "Stage", request: "Request", previewUnavailable: "Preview is not available for this format. Please download it.",
-    removeDoc: "Remove document (unlocked)",
+    removeDoc: "Remove document (unlocked)", changeCategory: "Change document type",
   },
   docCategory: {
     purchase_request: "Purchase request", supplier_quotation: "Supplier quotation", contract: "Contract", purchase_order: "Purchase order",
@@ -249,7 +249,7 @@ const en: Messages = {
     SUPPLIER_NOT_CONFIRMED: "The requester must confirm the recommended supplier.", QUOTATIONS_INSUFFICIENT: "Not enough comparable quotations ({detail}).",
     PAYMENT_PURPOSE_REQUIRED: "Enter the payment purpose.", BENEFICIARY_REQUIRED: "Enter the beneficiary.", BANK_DETAILS_REQUIRED: "Enter the bank account and bank name.",
     PURCHASE_NOT_YOURS: "The linked purchase request must be the payment requester's own.", PURCHASE_REFERENCE_REQUIRED: "Choose the approved purchase request this payment belongs to.", INVOICE_REQUIRED: "A regular payment needs an invoice number.", DUE_DATE_REQUIRED: "Enter the payment due date.", AMOUNT_REQUIRED: "The total must be greater than 0.",
-    DOCUMENTS_MISSING: "Missing documents: {detail}.", required: "Required", positive: "Must be greater than 0", tooLong: "Too long", invalidNumber: "Invalid number",
+    DOCUMENTS_MISSING: "Attach at least one file (quotation, invoice, contract...) under Documents.", required: "Required", positive: "Must be greater than 0", tooLong: "Too long", invalidNumber: "Invalid number",
     minChars: "At least {n} characters",
   },
   pdf: {

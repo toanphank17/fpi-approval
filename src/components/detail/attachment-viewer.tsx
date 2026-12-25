@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Download, ExternalLink, FileText, Paperclip } from "lucide-react";
 import type { Doc } from "@/server/request-bundle";
 import { cn } from "@/lib/utils";
@@ -9,18 +9,16 @@ import { cn } from "@/lib/utils";
  * Side-by-side preview of the request's attachments (Tom, 2026-12-24): approvers see quotations, invoices etc. next
  * to the form. Files are served through the same access-checked download route as the Documents tab.
  */
-export function AttachmentViewer({ documents, categories }: {
-  documents: Doc[]; categories: { code: string; name_vi: string; name_en: string }[];
+export function AttachmentViewer({ documents }: {
+  documents: Doc[]; categories?: { code: string; name_vi: string; name_en: string }[];
 }) {
   const t = useTranslations("documents");
-  const locale = useLocale();
   const files = documents
     .filter((d) => !d.is_removed)
     .map((d) => ({ doc: d, v: d.versions.find((v) => v.status === "active") }))
     .filter((x): x is { doc: Doc; v: NonNullable<typeof x.v> } => !!x.v);
   const [sel, setSel] = useState(0);
   const cur = files[Math.min(sel, files.length - 1)];
-  const nm = (code: string) => { const c = categories.find((x) => x.code === code); return c ? (locale === "vi" ? c.name_vi : c.name_en) : code; };
 
   if (!files.length) {
     return (
@@ -39,8 +37,7 @@ export function AttachmentViewer({ documents, categories }: {
             title={f.v.original_filename}
             className={cn("max-w-[220px] truncate rounded-md border px-2 py-1 text-left text-xs",
               i === sel ? "border-primary bg-primary/10 font-medium text-primary" : "bg-white hover:bg-muted")}>
-            <span className="block truncate">{nm(f.doc.category)}</span>
-            <span className="block truncate text-[11px] text-muted-foreground">{f.v.original_filename}</span>
+            <span className="block truncate">{f.v.original_filename}</span>
           </button>
         ))}
       </div>

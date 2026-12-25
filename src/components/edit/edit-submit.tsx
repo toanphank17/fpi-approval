@@ -17,6 +17,7 @@ export function EditSubmit({ requestId, resubmit, errors, route, canSubmit }: { 
   const t = useTranslations("form");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
+  const tdc = useTranslations("docCategory");
   const tr = useTranslations("route");
   const errorText = useErrorText();
   const router = useRouter();
@@ -34,7 +35,7 @@ export function EditSubmit({ requestId, resubmit, errors, route, canSubmit }: { 
       </div>
       {errors.length ? (
         <Alert tone="warning" title={t("validationTitle")}>
-          <ul className="list-inside list-disc text-xs">{validationList(errors.join(";"), tv).map((e, i) => <li key={i}>{e}</li>)}</ul>
+          <ul className="list-inside list-disc text-xs">{validationList(errors.join(";"), tv, tdc).map((e, i) => <li key={i}>{e}</li>)}</ul>
         </Alert>
       ) : null}
       {canSubmit ? (

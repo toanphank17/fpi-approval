@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Download, Eye, FileText, Lock, LockOpen, Trash2, Upload, History } from "lucide-react";
 import type { Doc } from "@/server/request-bundle";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { DateText } from "@/components/money";
@@ -16,9 +15,9 @@ import { removeDocumentAction } from "@/server/actions/documents";
 import { useErrorText } from "@/components/use-error-text";
 import { cn } from "@/lib/utils";
 
-export function DocumentsPanel({ requestId, documents, categories, canUpload, canReplace, onlyCategories }: {
+export function DocumentsPanel({ requestId, documents, categories, canUpload, canReplace, onlyCategories, defaultCategory }: {
   requestId: string; documents: Doc[]; categories: { code: string; name_vi: string; name_en: string }[];
-  canUpload: boolean; canReplace: boolean; onlyCategories?: string[];
+  canUpload: boolean; canReplace: boolean; onlyCategories?: string[]; defaultCategory?: string;
 }) {
   const t = useTranslations("documents");
   const tc = useTranslations("common");
@@ -26,7 +25,7 @@ export function DocumentsPanel({ requestId, documents, categories, canUpload, ca
   const router = useRouter();
   const errorText = useErrorText();
   const cats = onlyCategories ? categories.filter((c) => onlyCategories.includes(c.code)) : categories;
-  const [category, setCategory] = useState(cats.find((c) => c.code === "supplier_quotation")?.code ?? cats[0]?.code ?? "other");
+  const [category] = useState(cats.find((c) => c.code === (defaultCategory ?? "supplier_quotation"))?.code ?? cats[0]?.code ?? "other");
   const [progress, setProgress] = useState<{ name: string; pct: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState<{ url: string; mime: string; name: string } | null>(null);
@@ -54,11 +53,7 @@ export function DocumentsPanel({ requestId, documents, categories, canUpload, ca
     <div className="flex flex-col gap-3">
       {canUpload ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground sm:w-64">{t("category")}
-            <NativeSelect value={category} onChange={(e) => setCategory(e.target.value)}>
-              {cats.map((c) => <option key={c.code} value={c.code}>{nm(c.code)}</option>)}
-            </NativeSelect>
-          </label>
+          {/* Tom (2026-12-25): no document type to choose, just upload */}
           <div
             role="button" tabIndex={0} aria-label={t("dropzone")}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") input.current?.click(); }}
@@ -92,7 +87,7 @@ export function DocumentsPanel({ requestId, documents, categories, canUpload, ca
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{v.original_filename}</p>
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                    <Badge tone="emerald">{nm(d.category)}</Badge>
+                    {d.category === "bank_transfer_evidence" ? <Badge tone="emerald">{nm(d.category)}</Badge> : null}
                     <span>v{v.version_no}</span><span>{formatFileSize(v.file_size)}</span>
                     <span>{v.uploader?.full_name}</span><DateText value={v.uploaded_at} time />
                     {v.is_locked ? <span className="inline-flex items-center gap-0.5"><Lock className="size-3" />{t("locked")}</span> : <span className="inline-flex items-center gap-0.5"><LockOpen className="size-3" />{t("unlocked")}</span>}
