@@ -21,7 +21,7 @@ const KIND_TONE: Record<Step["kind"], string> = {
   execute: "border-slate-300 bg-slate-50 border-dashed", check: "border-orange-300 bg-orange-50",
   notify: "border-sky-300 bg-white border-dashed", paper: "border-orange-300 bg-white border-dashed",
 };
-const FPI_CC_ROLES = new Set(["fpi_director", "fpi_team"]);
+const FPI_CC_ROLES = new Set(["fpi_director"]);
 
 /** Live map of the active approval routes (read from the workflow configuration, so it always matches the system). */
 export default async function ProcessPage() {
@@ -37,14 +37,14 @@ export default async function ProcessPage() {
     ? await supabase.from("workflow_stages").select("*, role:roles(code)").in("version_id", versionIds).order("seq")
     : { data: [] };
 
-  const routeSteps = (templateId: string, type: string): Step[] => {
+  const routeSteps = (templateId: string, type: string, code: string): Step[] => {
     const v = (versions ?? []).find((x) => x.template_id === templateId);
     if (!v) return [];
     const st = ((stages ?? []) as Stage[]).filter((s) => s.version_id === v.id && s.is_enabled).sort((a, b) => a.seq - b.seq);
     const steps: Step[] = st.map((s) => {
       const code = one(s.role)?.code ?? "";
       if (s.stage_kind === "submission") return { vi: "Người đề nghị", en: "Requester", kind: "start" };
-      if (code === "fpi_team") return { vi: s.name_vi, en: s.name_en, kind: s.stage_kind === "review" ? "check" : "approval", cc: true };
+      if (code === "fpi_team") return { vi: s.name_vi, en: s.name_en, kind: s.stage_kind === "review" ? "check" : "approval" };
       return { vi: s.name_vi, en: s.name_en, kind: s.stage_kind === "review" ? "review" : "approval",
         hidden: !!s.hide_in_print, cc: FPI_CC_ROLES.has(code) };
     });
@@ -54,7 +54,9 @@ export default async function ProcessPage() {
       return steps;
     }
     // after the CFO (and Ms Thùy), the CEO is informed; the final FC check is done on the paper copy
-    if (st.some((s) => one(s.role)?.code === "cfo")) {
+    if (code === "PAY_S" && !st.some((s) => one(s.role)?.code === "cfo")) {
+      steps.push({ vi: "Thông báo CFO, Ms Thùy, Mr Lu", en: "Notice to the CFO and the CEO", kind: "notify" });
+    } else if (st.some((s) => one(s.role)?.code === "cfo")) {
       const thuyApproves = st.some((s) => one(s.role)?.code === "ceo_approver");
       steps.push({ vi: thuyApproves ? "Thông báo CEO (Mr Lu)" : "Thông báo CEO (Mr Lu, Ms Thùy)", en: "Notice to the CEO", kind: "notify" });
     }
@@ -69,7 +71,7 @@ export default async function ProcessPage() {
         <CardHeader><CardTitle>{t(`title_${type}`)}</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-3">
           {list.map((tpl) => {
-            const steps = routeSteps(tpl.id, type);
+            const steps = routeSteps(tpl.id, type, tpl.code);
             return (
               <div key={tpl.id} className={cn("rounded-lg border p-3", ROUTE_TONE[tpl.route_code])}>
                 <div className="mb-2 flex flex-wrap items-baseline gap-2">

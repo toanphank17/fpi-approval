@@ -28,7 +28,7 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
   /** section 3 of the form (quotation comparison), rendered between the items and the approval section */
   quotations?: React.ReactNode;
   /** read-only header data of the paper form */
-  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; quoteTotal: string | null };
+  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; routeCols?: Record<string, { vi: string; en: string; hideInPrint?: boolean }[]>; quoteTotal: string | null };
 }) {
   const t = useTranslations("form");
   const tc = useTranslations("common");
@@ -149,7 +149,7 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
           <tr><Lbl vi="Luồng phê duyệt" en="Approval workflow" /><Val className="font-bold">{route ?? ""} <span className="font-normal text-xs text-slate-600">{t("routeHint")}</span></Val></tr>
         </tbody>
       </table>
-      <SignOffPreview cols={routeColumns("purchase", route)} />
+      <SignOffPreview cols={(route && sheet.routeCols?.[route]) || routeColumns("purchase", route)} />
     </Sheet>
   );
 }

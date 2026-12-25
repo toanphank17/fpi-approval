@@ -32,7 +32,7 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
   departments: { id: string; name_vi: string; name_en: string }[]; suppliers: { id: string; name: string; bank_account_no?: string | null; bank_name?: string | null }[];
   purchases: { id: string; request_no: string; title: string; total_amount: string; classification: string }[];
   /** read-only header data of the paper form */
-  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; documents: string[] };
+  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; routeCols?: Record<string, { vi: string; en: string; hideInPrint?: boolean }[]>; documents: string[] };
 }) {
   const t = useTranslations("form");
   const tc = useTranslations("common");
@@ -176,7 +176,7 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
           <tr><Lbl vi="Luồng phê duyệt" en="Approval workflow" /><Val className="font-bold">{route ?? ""} <span className="font-normal text-xs text-slate-600">{t("routeHint")}</span></Val></tr>
         </tbody>
       </table>
-      <SignOffPreview cols={routeColumns("payment", route)} />
+      <SignOffPreview cols={(route && sheet.routeCols?.[route]) || routeColumns("payment", route)} />
     </Sheet>
   );
 }

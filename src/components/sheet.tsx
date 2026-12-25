@@ -64,9 +64,16 @@ export function routeColumns(type: "purchase" | "payment", route: string | null)
     ? [{ vi: "Người đề xuất", en: "Requester" }, { vi: "Giám đốc nhà máy", en: "Factory Manager" }]
     : [{ vi: "Người đề nghị", en: "Requester" }, { vi: "Kế toán nhà máy", en: "Factory Accountant" }, { vi: "Giám đốc nhà máy", en: "Factory Director" }];
   const fc = { vi: "FPI (FC) kiểm tra", en: "FPI (FC) check" };
-  if (route === "S") return [...base, { vi: "Giám đốc FPI", en: "FPI Director" }, { vi: "CFO phê duyệt", en: "CFO approval", hideInPrint: true }, fc];
-  if (route === "A") return [...base, fc];
-  if (route === "B") return [...base, fc, { vi: "Giám đốc Đại Phát", en: "Đại Phát Director" }];
+  const fpi = { vi: "FPI duyệt", en: "FPI approval" };
+  const cfo = { vi: "CFO phê duyệt", en: "CFO approval", hideInPrint: true };
+  // fallback only: the edit page passes the columns of the active workflow versions
+  if (type === "payment") {
+    if (route === "S") return [...base, fpi, fc];
+    if (route === "A" || route === "B") return [...base, fpi, cfo, { vi: "Giám đốc Đại Phát duyệt", en: "Đại Phát Director approval" }, fc];
+    return base;
+  }
+  if (route === "S" || route === "B") return [...base, fpi, cfo, { vi: "Ms Thùy phê duyệt", en: "Ms Thùy approval" }, fc];
+  if (route === "A") return [...base, fpi, fc];
   return base;
 }
 

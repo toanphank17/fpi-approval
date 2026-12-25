@@ -18,7 +18,7 @@ const vi = {
     hiddenInPrint: "Ẩn khi in", ccTrang: "Thông báo CC FPI",
     legendReview: "Kiểm tra", legendApproval: "Phê duyệt", legendCheck: "FPI (FC) kiểm tra", legendExecute: "Thực hiện (thanh toán / đặt hàng)",
     legendNotify: "Chỉ nhận thông báo, không cần duyệt", legendPaper: "FC kiểm tra trên bản cứng, không bấm trên hệ thống",
-    notifyOnly: "Chỉ thông báo", paperOnly: "Ngoài hệ thống", weeklyCfo: "Email tổng hợp gửi CFO mỗi sáng thứ Hai.",
+    notifyOnly: "Chỉ thông báo", paperOnly: "Ngoài hệ thống", weeklyCfo: "Email tổng hợp gửi CFO mỗi sáng thứ Sáu.",
     finalNotice: "Các bước duyệt chỉ thông báo trong mục Thông báo của hệ thống. Khi phiếu đã duyệt xong, người đề nghị nhận email; những người đã duyệt và CEO (Mr Lu) nhận thông báo trong hệ thống.",
   },
   nav: {

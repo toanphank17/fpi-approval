@@ -20,7 +20,7 @@ const en: Messages = {
     hiddenInPrint: "Hidden in print", ccTrang: "Notice copied to FPI CC",
     legendReview: "Review", legendApproval: "Approval", legendCheck: "FPI (FC) check", legendExecute: "Execution (payment / purchase order)",
     legendNotify: "Notified only, no approval", legendPaper: "FC checks the paper copy, outside the system",
-    notifyOnly: "Notice only", paperOnly: "Outside the system", weeklyCfo: "Summary email to the CFO every Monday morning.",
+    notifyOnly: "Notice only", paperOnly: "Outside the system", weeklyCfo: "Summary email to the CFO every Friday morning.",
     finalNotice: "Approval steps are announced in the in-app notifications only. Once a request is fully approved, the requester gets an email; earlier approvers and the CEO (Mr Lu) get an in-app notice.",
   },
   nav: {

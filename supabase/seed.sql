@@ -283,8 +283,6 @@ begin
   perform pg_temp.decide(p1, 'accountant@fpi-demo.test', 'confirm_review', 'Chứng từ hợp lệ');
   perform pg_temp.decide(p1, 'fm@fpi-demo.test', 'approve', 'Đồng ý');
   perform pg_temp.decide(p1, 'fpiteam@fpi-demo.test', 'approve', 'Checked');
-  perform pg_temp.decide(p1, 'cfo@fpi-demo.test', 'approve', 'Approved');
-  perform pg_temp.decide(p1, 'fpidirector@fpi-demo.test', 'approve', 'Đồng ý');
   v_doc := pg_temp.attach(p1, 'bank_transfer_evidence', 'Uy nhiem chi (demo)', 'accountant@fpi-demo.test');
   perform pg_temp.act_as('accountant@fpi-demo.test');
   v_rec := public.record_payment(p1, 40000000, current_date, 'bank_transfer', 'UNC-DEMO-0001', v_doc, 'Chuyển khoản tạm ứng');

@@ -6,6 +6,7 @@ import { requireSession } from "@/server/session";
 import { getRequestBundle } from "@/server/request-bundle";
 import { getRefData, pick, one } from "@/server/queries";
 import { createClient } from "@/lib/supabase/server";
+import { activeRouteColumns } from "@/server/route-columns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
@@ -55,6 +56,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
     requestNo: r.request_no, requestDate: formatDate(r.request_date ?? r.created_at, "vi"),
     requester: (one(r.requester) as { full_name: string } | null)?.full_name ?? "",
     threshold: String(setting("routine_threshold_vnd", 50000000)),
+    routeCols: await activeRouteColumns(supabase, isPurchase ? "purchase" : "payment"),
   };
   const selectedQuote = b.quotations.find((q) => q.id === pr?.selected_quotation_id);
   const pay = b.payment as Record<string, string | null> | null;
