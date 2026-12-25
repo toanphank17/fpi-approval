@@ -20,7 +20,7 @@ const en: Messages = {
     hiddenInPrint: "Hidden in print", ccTrang: "Notice copied to FPI CC",
     legendReview: "Review", legendApproval: "Approval", legendCheck: "FPI (FC) check", legendExecute: "Execution (payment / purchase order)",
     legendNotify: "Notified only, no approval", legendPaper: "FC checks the paper copy, outside the system",
-    notifyOnly: "Notice only", paperOnly: "Outside the system", weeklyCfo: "Summary email to the CFO every Friday morning.",
+    notifyOnly: "Notice only", paperOnly: "Outside the system", postReviewNote: "Document post-review: the FC, CFO, Ms Thùy or the CEO checks the documents at any time (Post-review page), outside the signing flow.", weeklyCfo: "Summary email to the CFO every Friday morning.",
     finalNotice: "Approval steps are announced in the in-app notifications only. Once a request is fully approved, the requester gets an email; earlier approvers and the CEO (Mr Lu) get an in-app notice.",
   },
   nav: {
@@ -87,7 +87,7 @@ const en: Messages = {
   form: {
     deleteRequest: "Delete draft", deleteConfirmTitle: "Delete {no}?", deleteConfirm: "The request and everything attached to it (lines, quotations, documents, approval history) will be permanently deleted. The audit log still records the deletion.", deleteReason: "Reason (required for submitted requests)", deleted: "Deleted {no}",
     createTitle_purchase: "New purchase request", createTitle_payment: "New payment request", createIntro: "A draft is created first; then fill in the details. The request number is assigned automatically.",
-    createDraft: "Create draft", titlePlaceholder: "Short summary for search, e.g. Steel plates SS400 for the welding line", general: "1. Request details", approvalSection_purchase: "4. Signature, approval and post-review", approvalSection_payment: "3. Approval and post-review", routeHint: "The approval workflow (S/A/B) is set by the system from the classification and amount on submission. Approvers sign off online.", paymentMethodSection: "Payment method", totalFigures: "Total amount in figures", supportingDocsHint: "Supporting documents: attach them under Documents below.", poCodeHint: "Required, typed by the requester: YYMMDD_CATEGORY_NNN_DNMH. CATEGORY must match the classification (THEP, THUNG, MAY, KHAC); NNN always has 3 digits. Next free number today, for example: {example}. Payment requests linked to it carry the same code ending in _DNTT.", poCode: "PO code", requestNo: "Request No.", requestDate: "Request date", title: "Title",
+    createDraft: "Create draft", titlePlaceholder: "Short summary for search, e.g. Steel plates SS400 for the welding line", general: "1. Request details", approvalSection_purchase: "4. Signature, approval and post-review", approvalSection_payment: "3. Approval and post-review", routeHint: "The approval workflow (S/A/B) is set by the system from the classification and amount on submission. Approvers sign off online.", paymentMethodSection: "Payment method", totalFigures: "Total amount in figures", supportingDocsHint: "Supporting documents: attach them under Documents below.", purchaseNo: "Purchase request No.", purchaseNoHint: "Required, typed by the requester: DNMH_YYMMDD_CATEGORY_NNN. CATEGORY matches the classification (THEP, THUNG, MAY, KHAC); NNN always has 3 digits. Next free number today, for example: {example}. The PO code (if any) is entered in the form.", poCode: "PO code", noPurchaseLink: "No linked purchase request (optional)", requestNo: "Request No.", requestDate: "Request date", title: "Title",
     classification: "Classification of goods and services", classificationHint: "Steel, carton and subcontracted sewing always follow Route S.",
     requiredDate: "Required delivery date", deliveryLocation: "Delivery location", purpose: "Reason for purchase", items: "2. Details of goods and services purchased",
     itemCode: "Material code", itemName: "Material description", specification: "Specification", unit: "Unit", quantity: "Quantity", unitPrice: "Unit price",
@@ -177,12 +177,12 @@ const en: Messages = {
   catalog: {
     quotationsDesc: "All supplier quotations in purchase requests you can view.", request: "Request", selected: "Selected", comparable: "Comparable",
     poDesc: "Approved purchase requests and issued PO numbers, with amounts already requested for payment.", poMissing: "PO not issued", linkedPayments: "Requested for payment",
-    recordsDesc: "Payment executions under maker–checker control.", postReviewDesc: "FPI (FC) post-review after purchase/payment execution.",
+    recordsDesc: "Payment executions under maker–checker control.", postReviewDesc: "Document check of route A purchase requests (FC, CFO, Ms Thùy, CEO), at any time, outside the signing flow.",
     documentsDesc: "Find documents in requests you can view.", approvedDesc: "Locked versions of approved requests.",
     suppliersDesc: "Supplier directory per company.", searchFile: "File name…", searchSupplier: "Name, code or tax code…", edit: "Edit supplier",
     activeOnly: "Active",
   },
-  postReview: {
+  postReview: { documents: "Attached documents", noDocuments: "No documents yet",
     title: "Post-Review & Exceptions", pending: "Pending FC check", ok: "Checked – OK", exception: "Exception", complete: "Complete post-review", result: "Result",
     note: "Remarks", reviewedBy: "Reviewed by", empty: "No post-review items.", exceptionsOnly: "Exceptions only",
   },
@@ -221,7 +221,7 @@ const en: Messages = {
     ONLY_DRAFTS_CAN_BE_DELETED: "Only drafts that were never submitted can be deleted.",
     NOT_AUTHENTICATED: "Your session has expired. Please sign in again.", ACCOUNT_DISABLED: "This account is disabled.",
     NOT_AUTHORIZED: "You are not allowed to perform this action.", NOT_FOUND: "Not found or you do not have access.",
-    NOT_A_MEMBER: "You are not a member of this company/department.", INVALID_DEPARTMENT: "Invalid department.", REQUEST_NOT_EDITABLE: "The request cannot be edited in its current state.", PO_CODE_REQUIRED: "Enter the PO code (e.g. 261225_THEP_001_DNMH).", PO_CODE_FORMAT: "Invalid PO code. Use YYMMDD_CATEGORY_NNN_DNMH with a 3-digit number from 001, e.g. 261225_THEP_002_DNMH.", PO_CODE_CATEGORY: "The PO code category must match the classification ({detail}).", PO_CODE_TAKEN: "This PO code is already used by another request.",
+    NOT_A_MEMBER: "You are not a member of this company/department.", INVALID_DEPARTMENT: "Invalid department.", REQUEST_NOT_EDITABLE: "The request cannot be edited in its current state.", REQUEST_NO_REQUIRED: "Enter the purchase request number (e.g. DNMH_261225_THEP_001).", REQUEST_NO_FORMAT: "Invalid number. Use DNMH_YYMMDD_CATEGORY_NNN with a 3-digit number from 001, e.g. DNMH_261225_THEP_002.", REQUEST_NO_CATEGORY: "The category in the number must match the classification ({detail}).", REQUEST_NO_TAKEN: "This purchase request number is already used.",
     SAVE_FIRST: "Your form changes could not be saved. Fix the errors and try again.", FIELD_NOT_EDITABLE: "You cannot edit this field at the current stage.", CONCURRENT_MODIFICATION: "Someone else just updated this request. Please reload.",
     VALIDATION_FAILED: "The request is not ready to be submitted.", NO_ROUTE_MATCH: "No approval rule matches.", INVALID_STATE: "This action is not valid in the current state.",
     ONLY_REQUESTER_SUBMITS: "Only the requester can submit.", TASK_NOT_PENDING: "This step has already been processed.", TASK_NOT_CURRENT: "This is not the current step.",

@@ -28,16 +28,16 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<Action
 const bad = (detail?: string): ActionResult<never> => ({ ok: false, error: { code: "INVALID_ACTION", detail } });
 
 // ---------------------------------------------------------------------------
-const createSchema = z.object({ type: z.enum(["purchase", "payment"]), company: uuid, department: uuid, title: text(200).min(3), classification, po_code: text(40).optional() });
+const createSchema = z.object({ type: z.enum(["purchase", "payment"]), company: uuid, department: uuid, title: text(200).min(3), classification, request_no: text(40).optional() });
 
 export async function createRequestAction(_prev: ActionResult<string> | undefined, formData: FormData): Promise<ActionResult<string>> {
   const p = createSchema.safeParse(Object.fromEntries(formData));
   if (!p.success) return { ok: false, error: { code: "VALIDATION_FAILED", detail: "TITLE_REQUIRED" } };
-  // Tom (2026-12-25): the requester types the PO code of a purchase request; it is not generated
-  const poCode = p.data.type === "purchase" ? (p.data.po_code ?? "").trim().toUpperCase() : "";
-  if (p.data.type === "purchase" && !poCode) return { ok: false, error: { code: "PO_CODE_REQUIRED" } };
+  // Tom (2026-12-25): the requester types the ĐNMH number (DNMH_YYMMDD_CAT_NNN); the PO code is optional, in the form
+  const requestNo = p.data.type === "purchase" ? (p.data.request_no ?? "").trim().toUpperCase() : "";
+  if (p.data.type === "purchase" && !requestNo) return { ok: false, error: { code: "REQUEST_NO_REQUIRED" } };
   const r = await rpc<string>("create_request", { p_type: p.data.type, p_company: p.data.company, p_department: p.data.department, p_title: p.data.title,
-    p_classification: p.data.classification, ...(poCode ? { p_po_code: poCode } : {}) });
+    p_classification: p.data.classification, ...(requestNo ? { p_request_no: requestNo } : {}) });
   if (!r.ok) return r;
   redirect(`/requests/${r.data}/edit`);
 }
@@ -57,15 +57,19 @@ const purchaseData = z.object({
   title: text(200).min(3).optional(), department_id: uuid.optional(), classification: classification.optional(),
   required_delivery_date: optDate, delivery_location: text(300).optional(), purpose: text(2000).optional(),
   items: z.array(purchaseItem).max(500).optional(),
-  po_code: text(40).optional(),
+  po_code: text(60).optional(), request_no: text(40).optional(),
 }).strict();
 
 export async function savePurchaseAction(requestId: string, lockVersion: number, data: unknown): Promise<ActionResult<number>> {
   const p = purchaseData.safeParse(data);
   if (!uuid.safeParse(requestId).success || !p.success) return bad(p.error?.issues[0]?.path.join("."));
-  const { po_code: poCode, ...rest } = p.data;
+  const { po_code: poCode, request_no: requestNo, ...rest } = p.data;
   const r = await rpc<number>("save_purchase_request", { p_request: requestId, p_lock_version: lockVersion, p_data: rest });
-  if (r.ok && poCode !== undefined && poCode.trim() !== "") {
+  if (r.ok && requestNo !== undefined && requestNo.trim() !== "") {
+    const c = await rpc<null>("set_request_no", { p_request: requestId, p_no: requestNo });
+    if (!c.ok) { revalidatePath(`/requests/${requestId}`); return c; }
+  }
+  if (r.ok && poCode !== undefined) {
     const c = await rpc<null>("set_po_code", { p_request: requestId, p_code: poCode });
     if (!c.ok) { revalidatePath(`/requests/${requestId}`); return c; }
   }
@@ -264,24 +268,26 @@ export async function createPaymentFromPurchaseAction(purchaseId: string): Promi
   if (!uuid.safeParse(purchaseId).success) return bad();
   const supabase = await createClient();
   const { data: p } = await supabase.from("requests")
-    .select("id, request_no, title, company_id, department_id, classification, total_amount, status, request_type, requester_id")
+    .select("id, request_no, title, company_id, department_id, classification, total_amount, status, request_type, requester_id, po_code")
     .eq("id", purchaseId).maybeSingle();
   if (!p || p.request_type !== "purchase") return { ok: false, error: { code: "NOT_FOUND" } };
   if (!["approved", "in_execution", "completed"].includes(p.status)) return { ok: false, error: { code: "INVALID_STATE" } };
   const { data: me } = await supabase.auth.getUser();
   if (p.requester_id !== me.user?.id) return { ok: false, error: { code: "PURCHASE_NOT_YOURS" } };
   // the recommended supplier becomes the beneficiary
-  const { data: pr } = await supabase.from("purchase_requests").select("selected_quotation_id").eq("request_id", p.id).maybeSingle();
+  const { data: pr } = await supabase.from("purchase_requests").select("selected_quotation_id, purpose").eq("request_id", p.id).maybeSingle();
   const { data: q } = pr?.selected_quotation_id
     ? await supabase.from("supplier_quotations").select("supplier_id").eq("id", pr.selected_quotation_id).maybeSingle() : { data: null };
-  const { data: supplier } = q?.supplier_id ? await supabase.from("suppliers").select("id, name").eq("id", q.supplier_id).maybeSingle() : { data: null };
+  const { data: supplier } = q?.supplier_id ? await supabase.from("suppliers").select("id, name, bank_account_no, bank_name").eq("id", q.supplier_id).maybeSingle() : { data: null };
   const created = await rpc<string>("create_request", { p_type: "payment", p_company: p.company_id, p_department: p.department_id,
     p_title: `Thanh toán: ${p.title}`.slice(0, 200), p_classification: p.classification });
   if (!created.ok) return created;
   const { data: lock } = await supabase.from("requests").select("lock_version").eq("id", created.data).single();
   const saved = await rpc<number>("save_payment_request", { p_request: created.data, p_lock_version: lock?.lock_version ?? 0, p_data: {
     related_purchase_request_id: p.id, payment_type: "regular", payment_method: "bank_transfer",
-    ...(supplier ? { supplier_id: supplier.id, beneficiary_name: supplier.name } : {}),
+    ...(p.po_code ? { po_reference: p.po_code } : {}), ...(pr?.purpose ? { payment_purpose: pr.purpose } : {}),
+    ...(supplier ? { supplier_id: supplier.id, beneficiary_name: supplier.name,
+      ...(supplier.bank_account_no ? { bank_account_no: supplier.bank_account_no } : {}), ...(supplier.bank_name ? { bank_name: supplier.bank_name } : {}) } : {}),
     items: [{ description: `Thanh toán theo ${p.request_no}`, amount: String(Math.round(Number(p.total_amount))) }],
   } });
   if (!saved.ok) return saved;

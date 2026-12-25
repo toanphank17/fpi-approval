@@ -24,13 +24,14 @@ export type PaymentInput = {
 };
 const SCALARS = ["title", "department_id", "classification", "related_purchase_request_id", "po_reference", "grn_reference", "invoice_no", "invoice_date",
   "payment_purpose", "payment_type", "payment_due_date", "payment_method", "beneficiary_name", "bank_account_no", "bank_name", "supplier_id"] as const;
+export type PurchaseOption = { id: string; request_no: string; title: string; total_amount: string; classification: string; po_code?: string | null; purpose?: string; supplier_id?: string };
 const CLASSES = ["steel", "carton", "subcontract_sewing", "other"] as const;
 const newKey = () => crypto.randomUUID();
 
 export function PaymentEditor({ requestId, initial, lockVersion, editable, departments, suppliers, purchases, sheet }: {
   requestId: string; initial: PaymentInput; lockVersion: number; editable: string[];
   departments: { id: string; name_vi: string; name_en: string }[]; suppliers: { id: string; name: string; bank_account_no?: string | null; bank_name?: string | null }[];
-  purchases: { id: string; request_no: string; title: string; total_amount: string; classification: string }[];
+  purchases: PurchaseOption[];
   /** read-only header data of the paper form */
   sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; routeCols?: Record<string, { vi: string; en: string; hideInPrint?: boolean }[]>; documents: string[] };
 }) {
@@ -99,10 +100,25 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
             <Lbl vi="ĐNMH liên quan" en="Related purchase request" htmlFor="p-rel" />
             <EditCell><select id="p-rel" className={cellInput} value={v.related_purchase_request_id} disabled={dis("related_purchase_request_id")} onChange={(e) => {
               const pr = purchases.find((p) => p.id === e.target.value);
-              setV((c) => ({ ...c, related_purchase_request_id: e.target.value, ...(pr && can("classification") ? { classification: pr.classification } : {}) }));
+              // fill in what the approved ĐNMH already holds; fields the requester has typed are kept
+              setV((c) => {
+                if (!pr) return { ...c, related_purchase_request_id: "" };
+                const sup = suppliers.find((s) => s.id === pr.supplier_id);
+                const emptyItems = c.items.every((i) => !i.description.trim() && !(i.amount ?? "").trim());
+                return {
+                  ...c, related_purchase_request_id: pr.id,
+                  ...(can("classification") ? { classification: pr.classification } : {}),
+                  title: c.title.trim() ? c.title : `Thanh toán: ${pr.title}`.slice(0, 200),
+                  payment_purpose: c.payment_purpose.trim() ? c.payment_purpose : (pr.purpose ?? ""),
+                  po_reference: c.po_reference.trim() ? c.po_reference : (pr.po_code ?? ""),
+                  ...(sup && !c.supplier_id ? { supplier_id: sup.id, beneficiary_name: c.beneficiary_name || sup.name,
+                    bank_account_no: c.bank_account_no || (sup.bank_account_no ?? ""), bank_name: c.bank_name || (sup.bank_name ?? "") } : {}),
+                  ...(emptyItems ? { items: [{ key: newKey(), description: `Thanh toán theo ${pr.request_no}`, amount: String(Math.round(Number(pr.total_amount))), notes: "" }] } : {}),
+                };
+              });
               if (pr) bus.emit({ classification: pr.classification });
             }}>
-              <option value="">{t("selectPurchase")}</option>
+              <option value="">{t("noPurchaseLink")}</option>
               {purchases.map((p) => <option key={p.id} value={p.id}>{p.request_no} · {p.title}</option>)}
             </select></EditCell></tr>
           <tr><Lbl vi="Số hóa đơn" en="Invoice No." htmlFor="p-invoice_no" /><EditCell>{cell("invoice_no", t("invoiceNo"), { maxLength: 100 })}</EditCell>

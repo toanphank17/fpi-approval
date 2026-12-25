@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/misc";
 import { Card, CardContent } from "@/components/ui/card";
 import { NewRequestForm } from "./new-request-form";
 import { createClient } from "@/lib/supabase/server";
-import { poSuggestions } from "@/server/po-code";
+import { requestNoSuggestions } from "@/server/po-code";
 
 export default async function NewRequestPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const session = await requirePerm("request.create");
@@ -30,13 +30,13 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
       label: d.code === c.code ? short : `${short} — ${locale === "vi" ? d.name_vi : d.name_en}`,
     }));
   });
-  const poSuggest = type === "purchase" ? await poSuggestions(await createClient()) : {};
+  const noSuggest = type === "purchase" ? await requestNoSuggestions(await createClient()) : {};
   return (
     <>
       <PageHeader title={t(`createTitle_${type}`)} description={t("createIntro")} />
       <Card className="max-w-2xl">
         <CardContent>
-          <NewRequestForm type={type} options={options} poSuggest={poSuggest} />
+          <NewRequestForm type={type} options={options} noSuggest={noSuggest} />
         </CardContent>
       </Card>
     </>

@@ -37,7 +37,7 @@ async function attachDoc(req: string, category: string, email: string) {
 async function makePurchase(email: string, price: number, nQuotes: number, classification = "other", submit = true) {
   const I = await ids();
   const a = A(email);
-  const { create_request: id } = await a.one<{ create_request: string }>("select public.create_request('purchase',$1,$2,$3,$4,public.suggest_po_code($4))", [I.dp, I.prod, "Test PR " + price, classification]);
+  const { create_request: id } = await a.one<{ create_request: string }>("select public.create_request('purchase',$1,$2,$3,$4)", [I.dp, I.prod, "Test PR " + price, classification]);
   await a.q("select public.save_purchase_request($1,$2,$3)", [id, await lv(id), JSON.stringify({
     required_delivery_date: "2027-01-31", delivery_location: "Kho", purpose: "Test",
     items: [{ item_name: "Item", unit: "cái", quantity: 1, unit_price: price }] })]);
@@ -222,8 +222,8 @@ describe("revisions, concurrency and terminal states (cases 11-14)", () => {
     expect(instances).toEqual(["superseded", "active"]);
     // the stale revision number is refused
     await expectError(A("fm").q("select public.act_on_task($1,'approve',$2,null,$3,null)", [await pendingTask(id), before, key()]), "STALE_REVISION");
-    await decide("fm", id, "approve"); // ĐNMH A: FC is notified only
-    expect((await status(id)).status).toBe("approved");
+    await decide("fm", id, "approve"); // ĐNMH A: completed; the document post-review runs on the side
+    expect((await status(id)).status).toBe("completed");
   });
 
   it("12. concurrent approvals cause exactly one transition; repeated idempotency key is a no-op", async () => {
@@ -291,13 +291,13 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     await su.query("select public.complete_email($1,false,'mock',null,'SMTP timeout',false)", [mail.id]);
     const row = (await su.query("select status, retry_count, last_error from email_outbox where id=$1", [mail.id])).rows[0];
     expect(row).toMatchObject({ status: "failed", retry_count: 1, last_error: "SMTP timeout" });
-    expect((await status(id)).status).toBe("approved");
+    expect((await status(id)).status).toBe("completed");
   });
 
   it("ĐNMH A post-review: any of FC, CFO, Ms Thùy, CEO completes it; FPI finance roles record and confirm Đại Phát payments", async () => {
     const id = await makePurchase("requester", 1000000, 2);
     await decide("fm", id, "approve");
-    expect((await status(id)).status).toBe("approved");
+    expect((await status(id)).status).toBe("completed"); // the post-review never holds up the signing flow
     const review = (await su.query("select id from post_reviews where request_id=$1 and status='pending'", [id])).rows[0].id;
     await expectError(A("fm").q("select public.complete_post_review($1,'ok',null)", [review]), "NOT_AUTHORIZED");
     const inbox = (await A("cfo").q("select * from public.my_inbox() where kind = 'post_review'")).filter((x) => x.request_id === id);
@@ -314,26 +314,28 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     }
   });
 
-  it("PO code: typed by the requester, YYMMDD_CAT_NNN_DNMH with 3 digits, matching the category, unique, required to submit", async () => {
-    const id = await makePurchase("requester", 1000000, 2, "steel", false);
-    const ok = (await su.query("select po_code from requests where id=$1", [id])).rows[0].po_code as string;
-    expect(ok).toMatch(/^\d{6}_THEP_\d{3}_DNMH$/);
-    const set = (code: string) => A("requester").q("select public.set_po_code($1,$2)", [id, code]);
-    const day = ok.slice(0, 6);
-    await expectError(set(`${day}_THEP_12_DNMH`), "PO_CODE_FORMAT");
-    await expectError(set(`${day}_THEP_000_DNMH`), "PO_CODE_FORMAT");
-    await expectError(set(`261340_THEP_901_DNMH`), "PO_CODE_FORMAT");
-    await expectError(set(`${day}_KHAC_901_DNMH`), "PO_CODE_CATEGORY");
-    await expectError(A("fm").q("select public.set_po_code($1,$2)", [id, `${day}_THEP_901_DNMH`]), "NOT_AUTHORIZED");
-    const other = await makePurchase("requester", 1000000, 2, "steel", false);
-    const taken = (await su.query("select po_code from requests where id=$1", [other])).rows[0].po_code as string;
-    await expectError(set(taken), "PO_CODE_TAKEN");
-    await set(`${day}_thep_901_dnmh`); // stored upper-case
-    expect((await su.query("select po_code from requests where id=$1", [id])).rows[0].po_code).toBe(`${day}_THEP_901_DNMH`);
-    // no code, no submit
-    await su.query("update requests set po_code = null where id=$1", [other]);
-    await expectError(A("requester").q("select public.submit_request($1,$2,$3)", [other, await lv(other), key()]), "PO_CODE_REQUIRED");
-    await A("requester").q("select public.submit_request($1,$2,$3)", [id, await lv(id), key()]);
+  it("ĐNMH number DNMH_YYMMDD_CAT_NNN typed by the requester (3 digits, category, unique); PO code optional free text", async () => {
+    const I = await ids();
+    const day = (await su.query("select to_char((now() at time zone 'Asia/Ho_Chi_Minh')::date, 'YYMMDD') d")).rows[0].d as string;
+    const create = (no: string | null, cls = "steel") => A("requester").one<{ create_request: string }>(
+      "select public.create_request('purchase',$1,$2,'PR no test',$3,$4)", [I.dp, I.prod, cls, no]);
+    await expectError(create(`DNMH_${day}_THEP_12`), "REQUEST_NO_FORMAT");
+    await expectError(create(`DNMH_${day}_THEP_000`), "REQUEST_NO_FORMAT");
+    await expectError(create(`DNMH_261340_THEP_901`), "REQUEST_NO_FORMAT");
+    await expectError(create(`DNMH_${day}_KHAC_901`), "REQUEST_NO_CATEGORY");
+    const { create_request: id } = await create(`dnmh_${day}_thep_901`);
+    expect((await su.query("select request_no, po_code from requests where id=$1", [id])).rows[0]).toEqual({ request_no: `DNMH_${day}_THEP_901`, po_code: null });
+    await expectError(create(`DNMH_${day}_THEP_901`), "REQUEST_NO_TAKEN");
+    // the requester may correct it while a draft; nobody else may
+    await expectError(A("fm").q("select public.set_request_no($1,$2)", [id, `DNMH_${day}_THEP_902`]), "NOT_AUTHORIZED");
+    await A("requester").q("select public.set_request_no($1,$2)", [id, `DNMH_${day}_THEP_902`]);
+    // PO code: optional, free text, can be cleared
+    await A("requester").q("select public.set_po_code($1,$2)", [id, "PO-2026/123"]);
+    expect((await su.query("select po_code from requests where id=$1", [id])).rows[0].po_code).toBe("PO-2026/123");
+    await A("requester").q("select public.set_po_code($1,$2)", [id, ""]);
+    expect((await su.query("select po_code from requests where id=$1", [id])).rows[0].po_code).toBeNull();
+    // without a typed number (copies) the next free number is given
+    expect((await su.query("select request_no from requests where id=$1", [await makePurchase("requester", 1000000, 2, "carton", false)])).rows[0].request_no).toMatch(new RegExp(`^DNMH_${day}_THUNG_\\d{3}$`));
   });
 
   it("enforces the 2/3 quotation rule; a chosen supplier counts as confirmed", async () => {

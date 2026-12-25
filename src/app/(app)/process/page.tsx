@@ -50,7 +50,6 @@ export default async function ProcessPage() {
     });
     if (v.post_review_enabled && type === "purchase") {
       // Tom (2026-12-25): after approval, FC, CFO, Ms Thùy or the CEO checks that the documents are complete
-      steps.push({ vi: "Hậu kiểm chứng từ (FC, CFO, Ms Thùy, CEO)", en: "Document post-review (FC, CFO, Ms Thùy, CEO)", kind: "check" });
       steps.push({ vi: "FC check", en: "FC check (on paper)", kind: "paper" });
       return steps;
     }
@@ -102,6 +101,8 @@ export default async function ProcessPage() {
                     </li>
                   ))}
                 </ol>
+                {type === "purchase" && (versions ?? []).find((x) => x.template_id === tpl.id)?.post_review_enabled
+                  ? <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><FileCheck2 className="size-3.5" />{t("postReviewNote")}</p> : null}
                 {type === "purchase" && (tpl.route_code === "A" || tpl.route_code === "B")
                   ? <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="size-3.5" />{t("weeklyCfo")}</p> : null}
               </div>

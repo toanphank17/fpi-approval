@@ -50,3 +50,7 @@ export const SEED_DAY = process.env.E2E_SEED_DAY ?? (() => {
   const g = (t: string) => p.find((x) => x.type === t)!.value;
   return `${g("year")}/${g("month")}/${g("day")}`;
 })();
+
+/** Purchase requests are numbered DNMH_YYMMDD_<category>_NNN (typed by the requester; the seed takes the next free number). */
+export const SEED_YMD = SEED_DAY.replaceAll("/", "");
+export const PR_NO = (cat: "THEP" | "THUNG" | "MAY" | "KHAC", n: number) => `DNMH_${SEED_YMD}_${cat}_${String(n).padStart(3, "0")}`;

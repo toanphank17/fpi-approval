@@ -7,7 +7,7 @@ import { getRequestBundle } from "@/server/request-bundle";
 import { getRefData, pick, one } from "@/server/queries";
 import { createClient } from "@/lib/supabase/server";
 import { activeRouteColumns } from "@/server/route-columns";
-import { poSuggestions } from "@/server/po-code";
+import { requestNoSuggestions } from "@/server/po-code";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { StatusBadge, TypeBadge } from "@/components/requests/badges";
 import { DocumentsPanel } from "@/components/detail/documents-panel";
 import { EditorBusProvider } from "@/components/edit/editor-bus";
 import { PurchaseEditor } from "@/components/edit/purchase-editor";
-import { PaymentEditor } from "@/components/edit/payment-editor";
+import { PaymentEditor, type PurchaseOption } from "@/components/edit/payment-editor";
 import { QuotationsEditor } from "@/components/edit/quotations-editor";
 import { EditSubmit } from "@/components/edit/edit-submit";
 import { formatDate } from "@/lib/domain/format";
@@ -40,10 +40,21 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
 
   const [{ data: suppliers }, { data: purchases }, { data: settings }] = await Promise.all([
     supabase.from("suppliers").select("id, name, bank_account_no, bank_name").eq("company_id", companyId).eq("is_active", true).order("name"),
-    isPurchase ? Promise.resolve({ data: [] }) : supabase.from("requests").select("id, request_no, title, total_amount, classification")
+    isPurchase ? Promise.resolve({ data: [] }) : supabase.from("requests").select("id, request_no, title, total_amount, classification, po_code")
       .eq("request_type", "purchase").eq("company_id", companyId).eq("requester_id", r.requester_id).in("status", ["approved", "in_execution", "completed"]).order("created_at", { ascending: false }).limit(200),
     supabase.from("system_settings").select("key, value").in("key", ["routine_threshold_vnd", "min_quotations_below", "min_quotations_at_or_above"]),
   ]);
+  // Tom (2026-12-25): linking an approved ĐNMH fills in what it already holds (title, purpose, PO, supplier, amount)
+  const purchaseIds = (purchases ?? []).map((p) => p.id);
+  const [{ data: prRows }, { data: quoteRows }] = purchaseIds.length ? await Promise.all([
+    supabase.from("purchase_requests").select("request_id, purpose, selected_quotation_id").in("request_id", purchaseIds),
+    supabase.from("supplier_quotations").select("id, request_id, supplier_id").in("request_id", purchaseIds),
+  ]) : [{ data: [] }, { data: [] }];
+  const purchaseOptions = (purchases ?? []).map((p) => {
+    const pr = (prRows ?? []).find((x) => x.request_id === p.id);
+    const q = (quoteRows ?? []).find((x) => x.id === pr?.selected_quotation_id);
+    return { ...p, purpose: (pr?.purpose as string | null) ?? "", supplier_id: (q?.supplier_id as string | null) ?? "" };
+  });
   const setting = (k: string, d: number) => Number((settings ?? []).find((s) => s.key === k)?.value ?? d);
   const memberDepts = new Set(session.memberships.filter((m) => m.companyId === companyId).map((m) => m.departmentId));
   const departments = ref.departments.filter((d) => d.company_id === companyId && (memberDepts.has(d.id) || d.id === deptId));
@@ -84,14 +95,14 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
             <>
               <PurchaseEditor requestId={id} lockVersion={r.lock_version} editable={b.ctx.fields} departments={departments}
                 sheet={{ ...sheetBase, quoteTotal: selectedQuote ? String(selectedQuote.total_payable) : null,
-                  poEditable: isRequester && ["draft", "returned"].includes(r.status), poSuggest: await poSuggestions(supabase) }}
+                  poEditable: isRequester && ["draft", "returned"].includes(r.status), noSuggest: await requestNoSuggestions(supabase) }}
                 quotations={<QuotationsEditor requestId={id} companyId={companyId} items={b.items} quotations={b.quotations} suppliers={(suppliers ?? []).map((s) => ({ id: s.id, name: s.name }))}
                 selectedId={(pr?.selected_quotation_id as string) ?? null} selectionReason={(pr?.selection_reason as string) ?? ""} confirmedAt={(pr?.quotation_confirmed_at as string) ?? null}
                 exception={!!pr?.quotation_exception} exceptionReason={(pr?.quotation_exception_reason as string) ?? ""} exceptionAllowed={!!company?.quotation_exception_enabled}
                 canEdit={b.ctx.fields.includes("quotations") && isRequester} canException={b.ctx.fields.includes("quotation_exception") && isRequester}
                 threshold={String(setting("routine_threshold_vnd", 50000000))} minBelow={setting("min_quotations_below", 2)} minAtOrAbove={setting("min_quotations_at_or_above", 3)} />}
                 initial={{
-                  title: r.title, department_id: deptId, classification: r.classification, po_code: (r as { po_code?: string | null }).po_code ?? "",
+                  title: r.title, department_id: deptId, classification: r.classification, po_code: (r as { po_code?: string | null }).po_code ?? "", request_no: r.request_no,
                   required_delivery_date: (pr?.required_delivery_date as string) ?? "", delivery_location: (pr?.delivery_location as string) ?? "", purpose: (pr?.purpose as string) ?? "",
                   items: b.items.map((i) => ({ id: i.id, key: i.id, item_code: i.item_code ?? "", item_name: i.item_name, specification: i.specification ?? "", unit: i.unit,
                     quantity: String(Number(i.quantity)), unit_price: String(Number(i.unit_price)), notes: i.notes ?? "" })),
@@ -101,7 +112,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
           ) : (
             <PaymentEditor requestId={id} lockVersion={r.lock_version} editable={b.ctx.fields} departments={departments}
               sheet={{ ...sheetBase, documents: b.documents.filter((d) => !d.is_removed).flatMap((d) => d.versions.filter((x) => x.status === "active").map((x) => x.original_filename)) }}
-              suppliers={suppliers ?? []} purchases={(purchases ?? []) as { id: string; request_no: string; title: string; total_amount: string; classification: string }[]}
+              suppliers={suppliers ?? []} purchases={purchaseOptions as PurchaseOption[]}
               initial={{
                 title: r.title, department_id: deptId, classification: r.classification,
                 related_purchase_request_id: pay?.related_purchase_request_id ?? "", po_reference: pay?.po_reference ?? "", grn_reference: pay?.grn_reference ?? "",

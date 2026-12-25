@@ -18,7 +18,7 @@ const vi = {
     hiddenInPrint: "Ẩn khi in", ccTrang: "Thông báo CC FPI",
     legendReview: "Kiểm tra", legendApproval: "Phê duyệt", legendCheck: "FPI (FC) kiểm tra", legendExecute: "Thực hiện (thanh toán / đặt hàng)",
     legendNotify: "Chỉ nhận thông báo, không cần duyệt", legendPaper: "FC kiểm tra trên bản cứng, không bấm trên hệ thống",
-    notifyOnly: "Chỉ thông báo", paperOnly: "Ngoài hệ thống", weeklyCfo: "Email tổng hợp gửi CFO mỗi sáng thứ Sáu.",
+    notifyOnly: "Chỉ thông báo", paperOnly: "Ngoài hệ thống", postReviewNote: "Hậu kiểm chứng từ: FC, CFO, Ms Thùy hoặc CEO soát giấy tờ bất kỳ lúc nào (mục Hậu kiểm), không ảnh hưởng luồng ký.", weeklyCfo: "Email tổng hợp gửi CFO mỗi sáng thứ Sáu.",
     finalNotice: "Các bước duyệt chỉ thông báo trong mục Thông báo của hệ thống. Khi phiếu đã duyệt xong, người đề nghị nhận email; những người đã duyệt và CEO (Mr Lu) nhận thông báo trong hệ thống.",
   },
   nav: {
@@ -84,8 +84,8 @@ const vi = {
   },
   form: {
     deleteRequest: "Xóa bản nháp", deleteConfirmTitle: "Xóa {no}?", deleteConfirm: "Đề nghị và toàn bộ dữ liệu đi kèm (dòng hàng, báo giá, tài liệu, lịch sử duyệt) sẽ bị xóa vĩnh viễn. Nhật ký hệ thống vẫn ghi lại việc xóa.", deleteReason: "Lý do xóa (bắt buộc với đề nghị đã gửi duyệt)", deleted: "Đã xóa {no}",
-    createTitle_purchase: "Tạo đề nghị mua hàng", createTitle_payment: "Tạo đề nghị thanh toán", createIntro: "Tạo bản nháp trước, sau đó nhập chi tiết. Số yêu cầu được hệ thống cấp tự động.",
-    createDraft: "Tạo bản nháp", titlePlaceholder: "Tóm tắt ngắn để tìm kiếm, ví dụ: Mua thép tấm SS400 cho line hàn", general: "1. Thông tin đề nghị", approvalSection_purchase: "4. Ký xác nhận, phê duyệt và hậu kiểm", approvalSection_payment: "3. Phê duyệt và hậu kiểm", routeHint: "Luồng phê duyệt (S/A/B) do hệ thống tính theo phân loại và số tiền khi gửi duyệt. Người duyệt ký trực tuyến.", paymentMethodSection: "Hình thức thanh toán", totalFigures: "Tổng tiền bằng số", supportingDocsHint: "Chứng từ kèm theo: đính kèm ở mục Tài liệu bên dưới.", poCodeHint: "Bắt buộc, người đề nghị tự nhập: YYMMDD_LOẠI_STT_DNMH. LOẠI phải khớp phân loại (THEP, THUNG, MAY, KHAC), STT luôn 3 chữ số. Ví dụ số tiếp theo hôm nay: {example}. ĐNTT gắn với đề nghị này mang cùng mã, đuôi _DNTT.", poCode: "Mã PO", requestNo: "Số đề nghị", requestDate: "Ngày đề nghị", title: "Tiêu đề",
+    createTitle_purchase: "Tạo đề nghị mua hàng", createTitle_payment: "Tạo đề nghị thanh toán", createIntro: "Tạo bản nháp trước, sau đó nhập chi tiết. ĐNMH: người đề nghị nhập số ĐNMH; ĐNTT: số do hệ thống cấp.",
+    createDraft: "Tạo bản nháp", titlePlaceholder: "Tóm tắt ngắn để tìm kiếm, ví dụ: Mua thép tấm SS400 cho line hàn", general: "1. Thông tin đề nghị", approvalSection_purchase: "4. Ký xác nhận, phê duyệt và hậu kiểm", approvalSection_payment: "3. Phê duyệt và hậu kiểm", routeHint: "Luồng phê duyệt (S/A/B) do hệ thống tính theo phân loại và số tiền khi gửi duyệt. Người duyệt ký trực tuyến.", paymentMethodSection: "Hình thức thanh toán", totalFigures: "Tổng tiền bằng số", supportingDocsHint: "Chứng từ kèm theo: đính kèm ở mục Tài liệu bên dưới.", purchaseNo: "Số ĐNMH", purchaseNoHint: "Bắt buộc, người đề nghị tự nhập: DNMH_YYMMDD_LOẠI_STT. LOẠI khớp phân loại (THEP, THUNG, MAY, KHAC), STT luôn 3 chữ số. Ví dụ số tiếp theo hôm nay: {example}. Mã PO (nếu có) nhập trong phiếu.", poCode: "Mã PO", noPurchaseLink: "Không liên kết ĐNMH (tùy chọn)", requestNo: "Số đề nghị", requestDate: "Ngày đề nghị", title: "Tiêu đề",
     classification: "Phân loại hàng hóa dịch vụ", classificationHint: "Thép, thùng carton và may gia công luôn theo Tuyến S.",
     requiredDate: "Ngày cần có hàng", deliveryLocation: "Địa điểm nhận hàng", purpose: "Lý do mua", items: "2. Chi tiết mua hàng hóa, dịch vụ",
     itemCode: "Mã hàng hóa vật tư", itemName: "Tên hàng hóa vật tư dịch vụ", specification: "Quy cách", unit: "ĐVT", quantity: "Số lượng", unitPrice: "Đơn giá",
@@ -175,13 +175,13 @@ const vi = {
   catalog: {
     quotationsDesc: "Tất cả báo giá NCC trong các ĐNMH bạn được xem.", request: "Yêu cầu", selected: "Được chọn", comparable: "Tương đương",
     poDesc: "ĐNMH đã duyệt và số PO đã phát hành, kèm số tiền đã đề nghị thanh toán.", poMissing: "Chưa phát hành PO", linkedPayments: "Đã đề nghị thanh toán",
-    recordsDesc: "Ghi nhận chi tiền theo cơ chế maker–checker.", postReviewDesc: "FPI (FC) kiểm tra sau khi thực hiện mua/thanh toán.",
+    recordsDesc: "Ghi nhận chi tiền theo cơ chế maker–checker.", postReviewDesc: "Soát giấy tờ của ĐNMH tuyến A (FC, CFO, Ms Thùy, CEO), làm bất kỳ lúc nào, không ảnh hưởng luồng ký.",
     documentsDesc: "Tìm tài liệu trong các yêu cầu bạn được xem.", approvedDesc: "Phiên bản đã khóa của các yêu cầu đã được phê duyệt.",
     suppliersDesc: "Danh mục nhà cung cấp theo công ty.", searchFile: "Tên file…", searchSupplier: "Tên, mã hoặc MST…", edit: "Sửa nhà cung cấp",
     activeOnly: "Đang hoạt động",
   },
-  postReview: {
-    title: "Hậu kiểm & ngoại lệ", pending: "Chờ FC kiểm tra", ok: "Đã kiểm tra – Đạt", exception: "Ngoại lệ", complete: "Hoàn tất hậu kiểm", result: "Kết quả",
+  postReview: { documents: "Giấy tờ đính kèm", noDocuments: "Chưa có giấy tờ",
+    title: "Hậu kiểm & ngoại lệ", pending: "Chờ soát giấy tờ", ok: "Đã kiểm tra – Đạt", exception: "Ngoại lệ", complete: "Hoàn tất hậu kiểm", result: "Kết quả",
     note: "Nhận xét", reviewedBy: "Người hậu kiểm", empty: "Không có mục hậu kiểm.", exceptionsOnly: "Chỉ ngoại lệ",
   },
   notifications: {
@@ -219,7 +219,7 @@ const vi = {
     ONLY_DRAFTS_CAN_BE_DELETED: "Chỉ xóa được bản nháp chưa gửi duyệt.",
     NOT_AUTHENTICATED: "Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.", ACCOUNT_DISABLED: "Tài khoản đã bị vô hiệu hóa.",
     NOT_AUTHORIZED: "Bạn không có quyền thực hiện thao tác này.", NOT_FOUND: "Không tìm thấy hoặc bạn không có quyền truy cập.",
-    NOT_A_MEMBER: "Bạn không thuộc công ty/phòng ban này.", INVALID_DEPARTMENT: "Phòng ban không hợp lệ.", REQUEST_NOT_EDITABLE: "Yêu cầu không thể chỉnh sửa ở trạng thái hiện tại.", PO_CODE_REQUIRED: "Cần nhập mã PO (ví dụ 261225_THEP_001_DNMH).", PO_CODE_FORMAT: "Mã PO sai định dạng. Đúng: YYMMDD_LOẠI_STT_DNMH, STT 3 chữ số từ 001, ví dụ 261225_THEP_002_DNMH.", PO_CODE_CATEGORY: "LOẠI trong mã PO phải khớp phân loại hàng hóa ({detail}).", PO_CODE_TAKEN: "Mã PO này đã được dùng cho đề nghị khác.",
+    NOT_A_MEMBER: "Bạn không thuộc công ty/phòng ban này.", INVALID_DEPARTMENT: "Phòng ban không hợp lệ.", REQUEST_NOT_EDITABLE: "Yêu cầu không thể chỉnh sửa ở trạng thái hiện tại.", REQUEST_NO_REQUIRED: "Cần nhập số ĐNMH (ví dụ DNMH_261225_THEP_001).", REQUEST_NO_FORMAT: "Số ĐNMH sai định dạng. Đúng: DNMH_YYMMDD_LOẠI_STT, STT 3 chữ số từ 001, ví dụ DNMH_261225_THEP_002.", REQUEST_NO_CATEGORY: "LOẠI trong số ĐNMH phải khớp phân loại hàng hóa ({detail}).", REQUEST_NO_TAKEN: "Số ĐNMH này đã được dùng.",
     SAVE_FIRST: "Không lưu được thay đổi của biểu mẫu. Hãy sửa lỗi rồi thử lại.", FIELD_NOT_EDITABLE: "Bạn không được sửa trường này ở bước hiện tại.", CONCURRENT_MODIFICATION: "Yêu cầu vừa được người khác cập nhật. Hãy tải lại trang.",
     VALIDATION_FAILED: "Yêu cầu chưa đủ điều kiện để gửi.", NO_ROUTE_MATCH: "Không có quy tắc phê duyệt phù hợp.", INVALID_STATE: "Thao tác không hợp lệ ở trạng thái hiện tại.",
     ONLY_REQUESTER_SUBMITS: "Chỉ người đề nghị mới được gửi duyệt.", TASK_NOT_PENDING: "Bước này đã được xử lý.", TASK_NOT_CURRENT: "Đây không phải bước hiện tại.",
