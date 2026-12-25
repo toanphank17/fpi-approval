@@ -84,8 +84,8 @@ export function predictRoute(classification: string, amount: bigint, threshold: 
   return amount < threshold ? "A" : "B";
 }
 
-/** Class for a sign-off column that shows on screen but is left off the printed form (e.g. the CFO step). */
-export const printHidden = (c: { hideInPrint?: boolean }) => (c.hideInPrint ? "print:hidden" : "");
+/** Class for a sign-off column left off every form, on screen and in print (the CFO step; Tom, 2026-12-25). */
+export const printHidden = (c: { hideInPrint?: boolean }) => (c.hideInPrint ? "hidden" : "");
 
 export function SignOffPreview({ cols }: { cols: { vi: string; en: string; hideInPrint?: boolean }[] }) {
   return (
