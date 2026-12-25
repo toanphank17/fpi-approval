@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { ArrowRight, Bell, CalendarDays, EyeOff, FileCheck2, Mail } from "lucide-react";
+import { ArrowRight, Bell, CalendarDays, EyeOff, FileCheck2 } from "lucide-react";
 import { requireSession } from "@/server/session";
 import { createClient } from "@/lib/supabase/server";
 import { one } from "@/server/queries";
@@ -53,8 +53,11 @@ export default async function ProcessPage() {
       steps.push({ vi: "FPI (FC) kiểm tra", en: "FPI (FC) check", kind: "check", cc: true });
       return steps;
     }
-    // after the CFO, the CEO is informed only; the final FC check is done on the paper copy
-    if (st.some((s) => one(s.role)?.code === "cfo")) steps.push({ vi: "Thông báo CEO (Mr Lu, Mrs Thùy)", en: "Notice to the CEO", kind: "notify" });
+    // after the CFO (and Ms Thùy), the CEO is informed; the final FC check is done on the paper copy
+    if (st.some((s) => one(s.role)?.code === "cfo")) {
+      const thuyApproves = st.some((s) => one(s.role)?.code === "ceo_approver");
+      steps.push({ vi: thuyApproves ? "Thông báo CEO (Mr Lu)" : "Thông báo CEO (Mr Lu, Ms Thùy)", en: "Notice to the CEO", kind: "notify" });
+    }
     steps.push({ vi: "FC check", en: "FC check (on paper)", kind: "paper" });
     return steps;
   };
@@ -84,7 +87,7 @@ export default async function ProcessPage() {
                         {s.hidden ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-violet-700"><EyeOff className="size-3" />{t("hiddenInPrint")}</span> : null}
                         {s.kind === "notify" ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-sky-700"><Bell className="size-3" />{t("notifyOnly")}</span> : null}
                         {s.kind === "paper" ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-orange-700"><FileCheck2 className="size-3" />{t("paperOnly")}</span> : null}
-                        {s.cc ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-sky-700"><Mail className="size-3" />{t("ccTrang")}</span> : null}
+                        {s.cc ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-sky-700"><Bell className="size-3" />{t("ccTrang")}</span> : null}
                       </span>
                     </li>
                   ))}

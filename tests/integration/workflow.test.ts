@@ -97,6 +97,8 @@ describe("routing (cases 1-4)", () => {
     await decide("fm", pr, "approve");
     await decide("fpiteam", pr, "approve");
     await decide("cfo", pr, "approve");
+    expect((await status(pr)).status).toBe("pending_approval"); // Ms Thùy approves after the CFO
+    await decide("fpidirector", pr, "approve");
     expect((await status(pr)).status).toBe("approved");
     const I = await ids();
     const { create_request: pay } = await A("requester").one<{ create_request: string }>("select public.create_request('payment',$1,$2,'Partial payment','other')", [I.dp, I.prod]);
@@ -279,6 +281,11 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     await decide("fpiteam", id, "approve");
     const mail = (await su.query("select id from email_outbox where request_id=$1 and event_type='fully_approved'", [id])).rows[0];
     expect(mail).toBeTruthy();
+    // Tom (2026-12-25): approvers get in-app notices only; the one email goes to the requester when fully approved
+    const sent = (await su.query("select o.event_type, p.email from email_outbox o join profiles p on p.id = o.recipient_user_id where o.request_id=$1", [id])).rows;
+    expect(sent).toEqual([{ event_type: "fully_approved", email: "requester@fpi-demo.test" }]);
+    const inApp = (await su.query("select count(*)::int c from notifications where request_id=$1", [id])).rows[0].c;
+    expect(inApp).toBeGreaterThan(1);
     await su.query("select public.complete_email($1,false,'mock',null,'SMTP timeout',false)", [mail.id]);
     const row = (await su.query("select status, retry_count, last_error from email_outbox where id=$1", [mail.id])).rows[0];
     expect(row).toMatchObject({ status: "failed", retry_count: 1, last_error: "SMTP timeout" });

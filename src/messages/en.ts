@@ -17,11 +17,11 @@ const en: Messages = {
   process: {
     title: "Approval process map", intro: "The approval routes in force, read live from the system configuration.",
     title_purchase: "Purchase approval (ĐNMH)", title_payment: "Payment approval (ĐNTT)", route: "Route",
-    hiddenInPrint: "Hidden in print", ccTrang: "Email copied to FPI CC recipients",
+    hiddenInPrint: "Hidden in print", ccTrang: "Notice copied to FPI CC",
     legendReview: "Review", legendApproval: "Approval", legendCheck: "FPI (FC) check", legendExecute: "Execution (payment / purchase order)",
     legendNotify: "Notified only, no approval", legendPaper: "FC checks the paper copy, outside the system",
     notifyOnly: "Notice only", paperOnly: "Outside the system", weeklyCfo: "Summary email to the CFO every Monday morning.",
-    finalNotice: "After the last approval the requester and everyone who approved earlier are notified by email; where a CFO step exists, the CEO is notified as well.",
+    finalNotice: "Approval steps are announced in the in-app notifications only. Once a request is fully approved, the requester gets an email; earlier approvers and the CEO (Mr Lu) get an in-app notice.",
   },
   nav: {
     workspace: "Workspace", purchasing: "Purchase requests", finance: "Payment requests", documents: "Process & documents", administration: "Administration",
@@ -190,7 +190,7 @@ const en: Messages = {
     title: "Notifications", markAllRead: "Mark all as read", unread: "Unread", empty: "No notifications.", viewAll: "View all",
     event_request_submitted: "You submitted {no}", event_request_resubmitted: "You resubmitted {no}", event_approval_required: "{no} needs your action ({stage})",
     event_stage_approved: "{no} passed {stage}", event_request_returned: "{no} was returned", event_request_rejected: "{no} was rejected",
-    event_fully_approved: "{no} is fully approved", event_ceo_notice: "For information: {no} was approved by the CFO", event_overdue_approval: "{no} is overdue ({stage})",
+    event_fully_approved: "{no} is fully approved", event_ceo_notice: "For information: {no} is fully approved", event_overdue_approval: "{no} is overdue ({stage})",
     event_post_review_required: "{no} requires post-review", event_payment_recorded: "Payment recorded for {no}", event_mentioned: "You were mentioned in {no}",
     event_comment_added: "New comment on {no}", event_user_registered: "{name} ({email}) signed up and is awaiting access", event_post_review_exception: "{no} has a post-review exception", event_post_review_completed: "{no} has passed FPI post-review",
   },

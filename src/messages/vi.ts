@@ -15,11 +15,11 @@ const vi = {
   process: {
     title: "Sơ đồ quy trình duyệt", intro: "Các tuyến duyệt đang áp dụng, đọc trực tiếp từ cấu hình hệ thống.",
     title_purchase: "Luồng duyệt mua hàng (ĐNMH)", title_payment: "Luồng duyệt thanh toán (ĐNTT)", route: "Tuyến",
-    hiddenInPrint: "Ẩn khi in", ccTrang: "Email CC người nhận CC FPI",
+    hiddenInPrint: "Ẩn khi in", ccTrang: "Thông báo CC FPI",
     legendReview: "Kiểm tra", legendApproval: "Phê duyệt", legendCheck: "FPI (FC) kiểm tra", legendExecute: "Thực hiện (thanh toán / đặt hàng)",
     legendNotify: "Chỉ nhận thông báo, không cần duyệt", legendPaper: "FC kiểm tra trên bản cứng, không bấm trên hệ thống",
     notifyOnly: "Chỉ thông báo", paperOnly: "Ngoài hệ thống", weeklyCfo: "Email tổng hợp gửi CFO mỗi sáng thứ Hai.",
-    finalNotice: "Sau bước duyệt cuối, người đề nghị và tất cả người đã duyệt trước đó nhận email thông báo; nếu có bước CFO, CEO nhận thêm email thông báo.",
+    finalNotice: "Các bước duyệt chỉ thông báo trong mục Thông báo của hệ thống. Khi phiếu đã duyệt xong, người đề nghị nhận email; những người đã duyệt và CEO (Mr Lu) nhận thông báo trong hệ thống.",
   },
   nav: {
     workspace: "Làm việc", purchasing: "Đề nghị mua sắm", finance: "Đề nghị thanh toán", documents: "Quy trình & tài liệu", administration: "Quản trị",
@@ -188,7 +188,7 @@ const vi = {
     title: "Thông báo", markAllRead: "Đánh dấu tất cả đã đọc", unread: "Chưa đọc", empty: "Không có thông báo.", viewAll: "Xem tất cả",
     event_request_submitted: "Bạn đã gửi {no}", event_request_resubmitted: "Bạn đã gửi lại {no}", event_approval_required: "{no} cần bạn xử lý ({stage})",
     event_stage_approved: "{no} đã qua bước {stage}", event_request_returned: "{no} bị trả lại", event_request_rejected: "{no} bị từ chối",
-    event_fully_approved: "{no} đã được phê duyệt hoàn toàn", event_ceo_notice: "Thông báo: {no} đã được CFO phê duyệt", event_overdue_approval: "{no} quá hạn xử lý ({stage})",
+    event_fully_approved: "{no} đã được phê duyệt hoàn toàn", event_ceo_notice: "Thông báo: {no} đã được phê duyệt xong", event_overdue_approval: "{no} quá hạn xử lý ({stage})",
     event_post_review_required: "{no} cần hậu kiểm", event_payment_recorded: "Đã ghi nhận thanh toán cho {no}", event_mentioned: "Bạn được nhắc đến trong {no}",
     event_comment_added: "Bình luận mới trong {no}", event_user_registered: "{name} ({email}) vừa đăng ký, chờ cấp quyền", event_post_review_exception: "{no} có ngoại lệ hậu kiểm", event_post_review_completed: "{no} đã được FPI hậu kiểm xong",
   },
