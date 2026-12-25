@@ -229,7 +229,7 @@ begin
   perform pg_temp.decide(pr1, 'fm@fpi-demo.test', 'approve', 'Đồng ý');
   perform pg_temp.decide(pr1, 'fpiteam@fpi-demo.test', 'approve', 'Checked');
   perform pg_temp.decide(pr1, 'cfo@fpi-demo.test', 'approve', 'Approved');
-  perform pg_temp.decide(pr1, 'fpidirector@fpi-demo.test', 'approve', 'Đồng ý');
+  perform pg_temp.decide(pr1, 'dpdirector@fpi-demo.test', 'approve', 'Đồng ý');
   perform pg_temp.act_as('deputy@fpi-demo.test');
   perform public.record_purchase_execution(pr1, 'PO-DP-2026-001', gen_random_uuid()::text);
 
@@ -274,7 +274,7 @@ begin
   perform pg_temp.decide(pr8, 'fm@fpi-demo.test', 'approve', 'OK');
   perform pg_temp.decide(pr8, 'fpiteam@fpi-demo.test', 'approve', 'OK');
   perform pg_temp.decide(pr8, 'cfo@fpi-demo.test', 'approve', 'Approved');
-  perform pg_temp.decide(pr8, 'fpidirector@fpi-demo.test', 'approve', 'Đồng ý');
+  perform pg_temp.decide(pr8, 'dpdirector@fpi-demo.test', 'approve', 'Đồng ý');
 
   -- Payments ---------------------------------------------------------------
   -- Route S advance (sewing), 40M, approved; payment recorded by accountant, awaiting checker (Đại Phát Director)

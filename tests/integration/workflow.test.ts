@@ -98,7 +98,7 @@ describe("routing (cases 1-4)", () => {
     await decide("fpiteam", pr, "approve");
     await decide("cfo", pr, "approve");
     expect((await status(pr)).status).toBe("pending_approval"); // Ms Thùy approves after the CFO
-    await decide("fpidirector", pr, "approve");
+    await decide("dpdirector", pr, "approve");
     expect((await status(pr)).status).toBe("approved");
     const I = await ids();
     const { create_request: pay } = await A("requester").one<{ create_request: string }>("select public.create_request('payment',$1,$2,'Partial payment','other')", [I.dp, I.prod]);
