@@ -1,4 +1,5 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { REQUEST_LIST_SELECT, one, type RequestRow, type Named } from "./queries";
 
@@ -13,8 +14,9 @@ export interface Doc { id: string; category: string; title: string; current_vers
 
 export type LinkSummary = { approved_amount: string; paid_total: string; pending_total: string; linked_count: number };
 
-export async function getRequestBundle(id: string) {
-  const supabase = await createClient();
+/** `client` is for server jobs (the Drive archive) that read with the service role instead of the signed-in user. */
+export async function getRequestBundle(id: string, client?: SupabaseClient) {
+  const supabase = client ?? await createClient();
   const { data: base } = await supabase.from("requests").select(REQUEST_LIST_SELECT + ", lock_version, request_date, active_instance_id, duplicated_from, rejected_at, completed_at").eq("id", id).maybeSingle();
   if (!base) return null;
   const req = base as unknown as RequestRow & { lock_version: number; request_date: string; active_instance_id: string | null; rejected_at: string | null; completed_at: string | null };

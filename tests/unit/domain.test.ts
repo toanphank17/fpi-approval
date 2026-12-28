@@ -48,3 +48,14 @@ describe("routing preview (mirror of DB rules)", () => {
     expect(requiredQuotationCount(BigInt(50_000_000))).toBe(3);
   });
 });
+
+import { weekFolderName } from "@/lib/archive-week";
+describe("Drive archive week folders (Mon-Sun, cut at month edges)", () => {
+  it("names weeks with their dates", () => {
+    expect(weekFolderName("2026-12-25")).toBe("Tuần 4 (21-12 đến 27-12)");
+    expect(weekFolderName("2026-12-30")).toBe("Tuần 5 (28-12 đến 31-12)");
+    expect(weekFolderName("2026-12-01")).toBe("Tuần 1 (01-12 đến 06-12)");
+    expect(weekFolderName("2026-12-07")).toBe("Tuần 2 (07-12 đến 13-12)");
+    expect(weekFolderName("2027-02-01")).toBe("Tuần 1 (01-02 đến 07-02)");
+  });
+});

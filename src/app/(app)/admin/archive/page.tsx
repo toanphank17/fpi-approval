@@ -7,8 +7,8 @@ import { DateText } from "@/components/money";
 import { ArchiveActions } from "@/components/admin/archive-actions";
 
 type Overview = {
-  connected: { email: string; connected_at: string; last_run_at: string | null; last_run_note: string | null } | null;
-  archived_requests: number; archived_files: number; due_now: number; after_days: number; account: string;
+  connected: { email: string; connected_at: string; last_run_at: string | null; last_run_note: string | null; round_started_at: string | null; round_open: boolean } | null;
+  archived_requests: number; archived_files: number; due_now: number; after_days: number; every_days: number; account: string;
 };
 
 const ERRORS: Record<string, string> = {
@@ -44,8 +44,11 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
             ) : o?.connected ? (
               <>
                 <p>Đang lưu vào Drive của <b>{o.connected.email}</b> (kết nối lúc <DateText value={o.connected.connected_at} time />).</p>
-                <p className="text-muted-foreground">Thư mục trên Drive: <b>DP Approval - Lưu trữ / Năm / Tháng / Số đề nghị</b>.</p>
+                <p className="text-muted-foreground">Thư mục trên Drive: <b>DP Approval - Lưu trữ / Tháng / Tuần / Số ĐNMH</b> (ĐNTT gắn ĐNMH nằm chung thư mục ĐNMH; ĐNTT không gắn có thư mục riêng). Mỗi thư mục có file PDF phiếu đề nghị và file đính kèm.</p>
                 <p>Lần chạy gần nhất: {o.connected.last_run_at ? <><DateText value={o.connected.last_run_at} time /> · {o.connected.last_run_note}</> : "chưa chạy"}</p>
+                <p>Đợt tự động tiếp theo: {o.connected.round_open ? "đang chạy tiếp (đợt chưa xong)" : o.connected.round_started_at
+                  ? <DateText value={new Date(new Date(o.connected.round_started_at).getTime() + (o.every_days ?? 14) * 86_400_000).toISOString()} />
+                  : "lần chạy hằng ngày kế tiếp"}</p>
               </>
             ) : <p>Chưa kết nối. Bấm <b>Kết nối Google Drive</b> và đăng nhập bằng <b>{o?.account}</b>.</p>}
             <ArchiveActions configured={configured} connected={!!o?.connected} />
@@ -59,7 +62,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
               <div><dt className="text-xs text-muted-foreground">Đã lưu trữ</dt><dd className="text-2xl font-semibold">{o?.archived_requests ?? 0}</dd><p className="text-xs text-muted-foreground">đề nghị</p></div>
               <div><dt className="text-xs text-muted-foreground">File trên Drive</dt><dd className="text-2xl font-semibold">{o?.archived_files ?? 0}</dd><p className="text-xs text-muted-foreground">file</p></div>
             </dl>
-            <p className="mt-4 text-xs text-muted-foreground">Hệ thống tự chạy mỗi ngày. File đã chuyển vẫn mở được ngay trong đề nghị (hệ thống lấy từ Drive), người xem không cần quyền trên Drive.</p>
+            <p className="mt-4 text-xs text-muted-foreground">{`Hệ thống tự chạy ${o?.every_days ?? 14} ngày một lần; nút "Chạy ngay" chạy bất kỳ lúc nào. Thư mục trên Drive do hệ thống tự tạo.`} File đã chuyển vẫn mở được ngay trong đề nghị (hệ thống lấy từ Drive), người xem không cần quyền trên Drive.</p>
           </CardContent>
         </Card>
       </div>
