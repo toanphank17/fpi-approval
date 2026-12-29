@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { parseDbError, type ActionResult } from "@/lib/errors";
+import { applyPurchaseImport, readExcel } from "@/server/import/purchase-import";
 
 const uuid = z.string().uuid();
 const money = z.union([z.string(), z.number()]).transform(String).refine((s) => /^\d{1,15}(\.\d{1,2})?$/.test(s), "invalidNumber");
@@ -31,7 +32,8 @@ const bad = (detail?: string): ActionResult<never> => ({ ok: false, error: { cod
 const createSchema = z.object({ type: z.enum(["purchase", "payment"]), company: uuid, department: uuid, title: text(200).min(3), classification, request_no: text(40).optional() });
 
 export async function createRequestAction(_prev: ActionResult<string> | undefined, formData: FormData): Promise<ActionResult<string>> {
-  const p = createSchema.safeParse(Object.fromEntries(formData));
+  const { excel: _excel, ...fields } = Object.fromEntries(formData);
+  const p = createSchema.safeParse(fields);
   if (!p.success) return { ok: false, error: { code: "VALIDATION_FAILED", detail: "TITLE_REQUIRED" } };
   // Tom (2026-12-25): the requester types the ĐNMH number (DNMH_YYMMDD_CAT_NNN); the PO code is optional, in the form
   const requestNo = p.data.type === "purchase" ? (p.data.request_no ?? "").trim().toUpperCase() : "";
@@ -39,6 +41,20 @@ export async function createRequestAction(_prev: ActionResult<string> | undefine
   const r = await rpc<string>("create_request", { p_type: p.data.type, p_company: p.data.company, p_department: p.data.department, p_title: p.data.title,
     p_classification: p.data.classification, ...(requestNo ? { p_request_no: requestNo } : {}) });
   if (!r.ok) return r;
+  // Tom (2026-12-29): a ĐNMH can start from the company's Excel form; the draft is filled in from the file
+  const file = formData.get("excel");
+  if (p.data.type === "purchase" && file instanceof File && file.size > 0) {
+    const x = await readExcel(formData);
+    const q = new URLSearchParams({ imported: "1" });
+    if ("error" in x) q.set("w", "FILE_UNREADABLE");
+    else {
+      const imp = await applyPurchaseImport(r.data, x.parsed, { name: x.file.name, bytes: x.bytes });
+      const w = imp.ok ? imp.data.warnings : ["IMPORT_FAILED"];
+      if (w.length) q.set("w", w.join(","));
+      if (imp.ok && imp.data.requestNo) q.set("no", imp.data.requestNo);
+    }
+    redirect(`/requests/${r.data}/edit?${q}`);
+  }
   redirect(`/requests/${r.data}/edit`);
 }
 

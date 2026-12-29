@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
     },
   },
   experimental: {
-    serverActions: { bodySizeLimit: "2mb" },
+    serverActions: { bodySizeLimit: "5mb" },
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

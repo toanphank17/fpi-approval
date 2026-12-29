@@ -216,6 +216,8 @@ const vi = {
     stageNameVi: "Tên bước (VI)", stageNameEn: "Tên bước (EN)",
   },
   errors: {
+    IMPORT_NO_FILE: "Chưa chọn file Excel.", IMPORT_TOO_LARGE: "File Excel lớn hơn 4 MB.", IMPORT_NOT_XLSX: "Chỉ nhận file Excel .xlsx.",
+    IMPORT_NO_SHEET: "Không tìm thấy sheet \"ĐNMH\" trong file.", IMPORT_UNREADABLE: "Không đọc được file Excel này.",
     ONLY_DRAFTS_CAN_BE_DELETED: "Chỉ xóa được bản nháp chưa gửi duyệt.",
     NOT_AUTHENTICATED: "Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.", ACCOUNT_DISABLED: "Tài khoản đã bị vô hiệu hóa.",
     NOT_AUTHORIZED: "Bạn không có quyền thực hiện thao tác này.", NOT_FOUND: "Không tìm thấy hoặc bạn không có quyền truy cập.",
@@ -240,6 +242,24 @@ const vi = {
     IMMUTABLE_RECORD: "Bản ghi không thể thay đổi.", AMOUNT_REQUIRED: "Số tiền phải lớn hơn 0.", INVALID_LOCALE: "Ngôn ngữ không hợp lệ.",
     UNEXPECTED: "Đã có lỗi xảy ra. Vui lòng thử lại.",
     STALE_PAGE: "Hệ thống vừa được cập nhật. Vui lòng tải lại trang (F5) rồi nhập lại phần chưa lưu.",
+  },
+  import: {
+    title: "Điền từ file Excel ĐNMH", hint: "Dùng mẫu ĐNMH của công ty (.xlsx, tối đa 4 MB).", choose: "Chọn file",
+    replaceWarning: "Hàng hóa và bảng so sánh báo giá hiện có sẽ được thay bằng nội dung file.", apply: "Điền vào phiếu", working: "Đang đọc file…",
+    done: "Đã điền phiếu từ file Excel.", attached: "File Excel đã được đính kèm ở mục Tài liệu.", noChanged: "Số ĐNMH đổi thành {no} cho khớp loại hàng trong file.",
+    checkHint: "Kiểm tra lại từng mục trước khi gửi duyệt. Số ĐNMH, ngày đề nghị và bộ phận không lấy từ file.",
+    createHint: "Có sẵn file ĐNMH Excel? Chọn file để điền sẵn phiếu, không phải nhập tay.", read: "Đọc được {items} mặt hàng, {quotes} báo giá, tổng tiền hàng {total} đ.",
+    recommended: "NCC đề xuất: {name}.", fileNo: "Số trong file: {no} (không dùng, số ĐNMH theo định dạng mới bên dưới).",
+    w: {
+      NO_ITEMS: "Không tìm thấy bảng hàng hóa: nhập tay mục 2.", ITEM_COLUMNS_NOT_FOUND: "Không nhận ra đủ cột Tên hàng / Số lượng / Đơn giá: kiểm tra mục 2.",
+      ITEM_INCOMPLETE: "Dòng hàng {n} thiếu số lượng hoặc đơn giá: dòng này không được điền, nhập tay.",
+      ITEM_AMOUNT_MISMATCH: "Dòng hàng {n}: số lượng × đơn giá khác cột Thành tiền trong file: kiểm tra lại.",
+      ITEMS_SKIPPED: "{n} dòng hàng thiếu thông tin nên không được điền.",
+      NO_RECOMMENDED_SUPPLIER: "File không ghi nhà cung cấp đề xuất: chọn ở mục 3.",
+      TOTAL_MISMATCH: "Tổng tiền hàng khác tổng báo giá của NCC đề xuất: kiểm tra đơn giá (có/không VAT).",
+      UNKNOWN_CLASSIFICATION: "Không đọc được Phân loại hàng hóa: chọn tay.", REQUEST_NO_NOT_CHANGED: "Chưa đổi được số ĐNMH theo loại hàng: sửa tay.",
+      FILE_NOT_ATTACHED: "Chưa đính kèm được file Excel: tải lên ở mục Tài liệu.", FILE_UNREADABLE: "Không đọc được file Excel: phiếu đã tạo nhưng chưa điền, thử lại bằng nút Điền từ file Excel.", IMPORT_FAILED: "Chưa điền được phiếu từ file: thử lại bằng nút Điền từ file Excel.",
+    },
   },
   validation: {
     TITLE_REQUIRED: "Nhập tiêu đề (tối thiểu 3 ký tự).", ITEMS_REQUIRED: "Thêm ít nhất một dòng.", DELIVERY_DATE_REQUIRED: "Nhập ngày cần hàng.",

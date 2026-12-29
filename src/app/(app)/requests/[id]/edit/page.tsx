@@ -15,14 +15,16 @@ import { StatusBadge, TypeBadge } from "@/components/requests/badges";
 import { DocumentsPanel } from "@/components/detail/documents-panel";
 import { EditorBusProvider } from "@/components/edit/editor-bus";
 import { PurchaseEditor } from "@/components/edit/purchase-editor";
+import { ImportExcelButton, ImportResult } from "@/components/edit/import-excel";
 import { PaymentEditor, type PurchaseOption } from "@/components/edit/payment-editor";
 import { QuotationsEditor } from "@/components/edit/quotations-editor";
 import { EditSubmit } from "@/components/edit/edit-submit";
 import { formatDate } from "@/lib/domain/format";
 import { DeleteRequestButton } from "@/components/delete-request-button";
 
-export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditRequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ imported?: string; w?: string; no?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const session = await requireSession();
   const b = await getRequestBundle(id);
@@ -88,11 +90,13 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
       </div>
       {r.status === "returned" && isRequester ? <Alert tone="warning" className="mb-3">{td("returnedNotice")}</Alert> : null}
       {!isRequester ? <Alert tone="info" className="mb-3">{td("assigneeEditNotice")}</Alert> : null}
+      {sp.imported ? <ImportResult warnings={(sp.w ?? "").split(",").filter((x) => /^[A-Z_]+(:\d+)?$/.test(x))} requestNo={sp.no && /^DNMH_\d{6}_[A-Z]+_\d{3}$/.test(sp.no) ? sp.no : null} /> : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">
           {isPurchase ? (
             <>
+              {isRequester && ["draft", "returned"].includes(r.status) && b.ctx.fields.includes("items") ? <ImportExcelButton requestId={id} /> : null}
               <PurchaseEditor requestId={id} lockVersion={r.lock_version} editable={b.ctx.fields} departments={departments}
                 sheet={{ ...sheetBase, quoteTotal: selectedQuote ? String(selectedQuote.total_payable) : null,
                   poEditable: isRequester && ["draft", "returned"].includes(r.status), noSuggest: await requestNoSuggestions(supabase) }}

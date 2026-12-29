@@ -218,6 +218,8 @@ const en: Messages = {
     stageNameVi: "Stage name (VI)", stageNameEn: "Stage name (EN)",
   },
   errors: {
+    IMPORT_NO_FILE: "No Excel file chosen.", IMPORT_TOO_LARGE: "The Excel file is larger than 4 MB.", IMPORT_NOT_XLSX: "Only .xlsx Excel files are accepted.",
+    IMPORT_NO_SHEET: "No \"ĐNMH\" sheet in the file.", IMPORT_UNREADABLE: "This Excel file could not be read.",
     ONLY_DRAFTS_CAN_BE_DELETED: "Only drafts that were never submitted can be deleted.",
     NOT_AUTHENTICATED: "Your session has expired. Please sign in again.", ACCOUNT_DISABLED: "This account is disabled.",
     NOT_AUTHORIZED: "You are not allowed to perform this action.", NOT_FOUND: "Not found or you do not have access.",
@@ -242,6 +244,24 @@ const en: Messages = {
     IMMUTABLE_RECORD: "This record cannot be changed.", AMOUNT_REQUIRED: "The amount must be greater than 0.", INVALID_LOCALE: "Invalid language.",
     UNEXPECTED: "Something went wrong. Please try again.",
     STALE_PAGE: "The system was just updated. Please reload the page (F5) and re-enter any unsaved changes.",
+  },
+  import: {
+    title: "Fill in from the ĐNMH Excel file", hint: "Use the company ĐNMH template (.xlsx, up to 4 MB).", choose: "Choose file",
+    replaceWarning: "The current items and quotation table will be replaced by the file's content.", apply: "Fill in the form", working: "Reading the file…",
+    done: "The form was filled in from the Excel file.", attached: "The Excel file was attached under Documents.", noChanged: "The request number became {no} to match the file's classification.",
+    checkHint: "Check every section before submitting. The request number, request date and department are not taken from the file.",
+    createHint: "Have the ĐNMH Excel file? Choose it to fill in the form instead of typing.", read: "Read {items} items, {quotes} quotations, goods total {total} VND.",
+    recommended: "Recommended supplier: {name}.", fileNo: "Number in the file: {no} (not used; use the new format below).",
+    w: {
+      NO_ITEMS: "No item table found: fill in section 2 by hand.", ITEM_COLUMNS_NOT_FOUND: "Item columns (name / quantity / unit price) not all recognised: check section 2.",
+      ITEM_INCOMPLETE: "Item line {n} has no quantity or unit price: it was not filled in.",
+      ITEM_AMOUNT_MISMATCH: "Item line {n}: quantity × unit price differs from the file's Amount column: check it.",
+      ITEMS_SKIPPED: "{n} item lines were incomplete and were not filled in.",
+      NO_RECOMMENDED_SUPPLIER: "The file names no recommended supplier: pick one in section 3.",
+      TOTAL_MISMATCH: "The goods total differs from the recommended supplier's quote: check unit prices (with/without VAT).",
+      UNKNOWN_CLASSIFICATION: "Classification not recognised: choose it by hand.", REQUEST_NO_NOT_CHANGED: "The request number could not follow the classification: fix it by hand.",
+      FILE_NOT_ATTACHED: "The Excel file could not be attached: upload it under Documents.", FILE_UNREADABLE: "The Excel file could not be read: the draft was created but not filled in; try the Fill in button.", IMPORT_FAILED: "The form could not be filled in from the file: try the Fill in button.",
+    },
   },
   validation: {
     TITLE_REQUIRED: "Enter a title (min. 3 characters).", ITEMS_REQUIRED: "Add at least one row.", DELIVERY_DATE_REQUIRED: "Enter the required delivery date.",
