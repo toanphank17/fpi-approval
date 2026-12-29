@@ -21,9 +21,10 @@ import { CommentsPanel } from "@/components/detail/comments-panel";
 import { RevisionsPanel } from "@/components/detail/revisions-panel";
 import { HistoryPanel } from "@/components/detail/history-panel";
 import { PaymentRecordsPanel, PostReviewPanel, PurchaseExecutionPanel } from "@/components/detail/execution-panels";
-import { SubmitButton } from "@/components/detail/submit-button";
+import { SubmitButton, SubmitErrors } from "@/components/detail/submit-button";
 import { CreatePaymentButton } from "@/components/detail/create-payment-button";
 import { duplicateFormAction } from "@/server/actions/requests";
+import { DeleteRequestButton } from "@/components/delete-request-button";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
 import { PaymentFormSheet, PurchaseFormSheet } from "@/components/detail/form-sheet";
 
@@ -104,6 +105,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
             </DropdownContent>
           </Dropdown>
           {isPurchase && ["approved", "in_execution", "completed"].includes(r.status) && r.requester_id === session.userId && hasPerm(session, "request.create") ? <CreatePaymentButton purchaseId={r.id} /> : null}
+          {r.status === "draft" && r.requester_id === session.userId ? <DeleteRequestButton requestId={r.id} requestNo={r.request_no} redirectTo="/requests?scope=mine" compact /> : null}
           {hasPerm(session, "request.create") ? (
             <form action={duplicateFormAction.bind(null, r.id)}><Button size="sm" variant="ghost" type="submit" title={t("duplicate")}><Copy /><span className="hidden sm:inline">{tc("copy")}</span></Button></form>
           ) : null}
@@ -248,7 +250,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
           {isRequesterEditing ? (
             <Card><CardContent className="flex flex-col gap-2">
               {b.submission?.errors?.length ? (
-                <Alert tone="warning" title={tf("validationTitle")}><SubmitButton.Errors errors={b.submission.errors} /></Alert>
+                <Alert tone="warning" title={tf("validationTitle")}><SubmitErrors errors={b.submission.errors} /></Alert>
               ) : null}
               <SubmitButton requestId={r.id} lockVersion={r.lock_version} resubmit={r.status === "returned"} disabled={!!b.submission?.errors?.length} routePreview={b.submission?.route ?? null} />
             </CardContent></Card>

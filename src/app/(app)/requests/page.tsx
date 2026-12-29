@@ -31,7 +31,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       </>} />
       <Card>
         <RequestFilters companies={ref.companies} departments={ref.departments} savedFilters={(saved ?? []) as never} />
-        <RequestTable rows={rows} showType={!sp.type} />
+        <RequestTable rows={rows} showType={!sp.type} currentUserId={session.userId} />
         <Pagination page={page} pageCount={pageCount} params={sp as Record<string, string>} basePath="/requests" />
       </Card>
     </>

@@ -6,14 +6,17 @@ import { EmptyState } from "@/components/ui/misc";
 import { Money, DateText } from "@/components/money";
 import { RouteBadge, StatusBadge, TypeBadge } from "./badges";
 import type { RequestRow } from "@/server/queries";
+import { DeleteRequestButton } from "@/components/delete-request-button";
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
-export function RequestTable({ rows, showType = true }: { rows: RequestRow[]; showType?: boolean }) {
+/** `currentUserId`: the signed-in user's own drafts get a delete button (Tom, 2026-12-29). */
+export function RequestTable({ rows, showType = true, currentUserId }: { rows: RequestRow[]; showType?: boolean; currentUserId?: string }) {
   const t = useTranslations("requests");
   const tc = useTranslations("common");
   const locale = useLocale();
   if (!rows.length) return <EmptyState title={t("empty")} />;
+  const mineDraft = (r: RequestRow) => !!currentUserId && r.status === "draft" && r.requester_id === currentUserId;
   const nm = (n: { name_vi: string; name_en: string } | null) => (n ? (locale === "vi" ? n.name_vi : n.name_en) : "—");
   return (
     <>
@@ -38,7 +41,7 @@ export function RequestTable({ rows, showType = true }: { rows: RequestRow[]; sh
               const stage = one(one(r.instance)?.current_stage ?? null);
               return (
                 <TR key={r.id}>
-                  <TD className="whitespace-nowrap font-medium"><Link className="text-primary hover:underline" href={`/requests/${r.id}`}>{r.request_no}</Link>{r.po_code ? <span className="block text-[11px] font-normal text-muted-foreground">{r.po_code}</span> : null}</TD>
+                  <TD className="whitespace-nowrap font-medium"><div className="flex items-center gap-1.5"><Link className="text-primary hover:underline" href={`/requests/${r.id}`}>{r.request_no}</Link>{mineDraft(r) ? <DeleteRequestButton requestId={r.id} requestNo={r.request_no} compact /> : null}</div>{r.po_code ? <span className="block text-[11px] font-normal text-muted-foreground">{r.po_code}</span> : null}</TD>
                   <TD className="max-w-72"><span className="line-clamp-2">{r.title}</span></TD>
                   {showType ? <TD><TypeBadge type={r.request_type} /></TD> : null}
                   <TD className="whitespace-nowrap">{one(r.requester)?.full_name}</TD>
@@ -68,6 +71,7 @@ export function RequestTable({ rows, showType = true }: { rows: RequestRow[]; sh
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1"><StatusBadge status={r.status} />{r.route_code ? <RouteBadge route={r.route_code} /> : null}</div>
             </Link>
+            {mineDraft(r) ? <div className="px-3 pb-3"><DeleteRequestButton requestId={r.id} requestNo={r.request_no} compact /></div> : null}
           </li>
         ))}
       </ul>

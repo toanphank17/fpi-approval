@@ -46,7 +46,7 @@ export function SubmitButton({ requestId, lockVersion, resubmit, disabled, route
   );
 }
 
-SubmitButton.Errors = function Errors({ errors }: { errors: string[] }) {
+export function SubmitErrors({ errors }: { errors: string[] }) {
   const tv = useTranslations("validation");
   const tdc = useTranslations("docCategory");
   return <ul className="list-inside list-disc text-xs">{validationList(errors.join(";"), tv, tdc).map((e, i) => <li key={i}>{e}</li>)}</ul>;
