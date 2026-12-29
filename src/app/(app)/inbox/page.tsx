@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Clock } from "lucide-react";
 import { requireSession } from "@/server/session";
 import { getInbox, one, pick } from "@/server/queries";
+import { requesterName } from "@/lib/requester-name";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
@@ -43,7 +44,7 @@ export default async function InboxPage() {
                         </TD>
                         <TD><span className="text-sm">{locale === "vi" ? i.stage_name_vi : i.stage_name_en}</span><div className="mt-1"><RouteBadge route={r.route_code} /></div></TD>
                         <TD className="text-right"><Money value={r.total_amount} className="font-medium" /></TD>
-                        <TD className="text-sm">{one(r.requester)?.full_name}</TD>
+                        <TD className="text-sm">{requesterName(r)}</TD>
                         <TD className="text-sm"><DateText value={i.created_at} time /></TD>
                         <TD className="text-sm">{i.due_at ? <span className={i.is_overdue ? "flex items-center gap-1 font-medium text-red-700" : ""}>{i.is_overdue ? <Clock className="size-3.5" /> : null}<DateText value={i.due_at} time />{i.is_overdue ? ` · ${t("overdue")}` : ""}</span> : "—"}</TD>
                         <TD><Link href={`/requests/${r.id}`} className={buttonVariants({ size: "sm" })}>{t("open")}</Link></TD>

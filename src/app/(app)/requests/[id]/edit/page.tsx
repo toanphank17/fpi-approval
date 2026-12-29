@@ -21,6 +21,7 @@ import { QuotationsEditor } from "@/components/edit/quotations-editor";
 import { EditSubmit } from "@/components/edit/edit-submit";
 import { formatDate } from "@/lib/domain/format";
 import { DeleteRequestButton } from "@/components/delete-request-button";
+import { requesterName } from "@/lib/requester-name";
 
 export default async function EditRequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ imported?: string; w?: string; no?: string }> }) {
   const { id } = await params;
@@ -68,7 +69,8 @@ export default async function EditRequestPage({ params, searchParams }: { params
   const sheetBase = {
     company: formCompany ? { name_vi: formCompany.name_vi, name_en: formCompany.name_en } : null,
     requestNo: r.request_no, requestDate: formatDate(r.request_date ?? r.created_at, "vi"),
-    requester: (one(r.requester) as { full_name: string } | null)?.full_name ?? "",
+    requester: requesterName(r), requesterAccount: one(r.requester)?.full_name ?? "",
+    requesterEditable: isRequester && ["draft", "returned"].includes(r.status),
     threshold: String(setting("routine_threshold_vnd", 50000000)),
     routeCols: await activeRouteColumns(supabase, isPurchase ? "purchase" : "payment"),
   };
@@ -106,7 +108,7 @@ export default async function EditRequestPage({ params, searchParams }: { params
                 canEdit={b.ctx.fields.includes("quotations") && isRequester} canException={b.ctx.fields.includes("quotation_exception") && isRequester}
                 threshold={String(setting("routine_threshold_vnd", 50000000))} minBelow={setting("min_quotations_below", 2)} minAtOrAbove={setting("min_quotations_at_or_above", 3)} />}
                 initial={{
-                  title: r.title, department_id: deptId, classification: r.classification, po_code: (r as { po_code?: string | null }).po_code ?? "", request_no: r.request_no,
+                  requester_name: requesterName(r), title: r.title, department_id: deptId, classification: r.classification, po_code: (r as { po_code?: string | null }).po_code ?? "", request_no: r.request_no,
                   required_delivery_date: (pr?.required_delivery_date as string) ?? "", delivery_location: (pr?.delivery_location as string) ?? "", purpose: (pr?.purpose as string) ?? "",
                   items: b.items.map((i) => ({ id: i.id, key: i.id, item_code: i.item_code ?? "", item_name: i.item_name, specification: i.specification ?? "", unit: i.unit,
                     quantity: String(Number(i.quantity)), unit_price: String(Number(i.unit_price)), notes: i.notes ?? "" })),
@@ -118,7 +120,7 @@ export default async function EditRequestPage({ params, searchParams }: { params
               sheet={{ ...sheetBase, documents: b.documents.filter((d) => !d.is_removed).flatMap((d) => d.versions.filter((x) => x.status === "active").map((x) => x.original_filename)) }}
               suppliers={suppliers ?? []} purchases={purchaseOptions as PurchaseOption[]}
               initial={{
-                title: r.title, department_id: deptId, classification: r.classification,
+                requester_name: requesterName(r), title: r.title, department_id: deptId, classification: r.classification,
                 related_purchase_request_id: pay?.related_purchase_request_id ?? "", po_reference: pay?.po_reference ?? "", grn_reference: pay?.grn_reference ?? "",
                 invoice_no: pay?.invoice_no ?? "", invoice_date: pay?.invoice_date ?? "", payment_purpose: pay?.payment_purpose ?? "",
                 payment_type: (pay?.payment_type as "regular") ?? "regular", payment_due_date: pay?.payment_due_date ?? "",

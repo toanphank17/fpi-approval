@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { parseDbError, type ActionResult } from "@/lib/errors";
 import { applyPurchaseImport, readExcel } from "@/server/import/purchase-import";
+import { requesterName } from "@/lib/requester-name";
 
 const uuid = z.string().uuid();
 const money = z.union([z.string(), z.number()]).transform(String).refine((s) => /^\d{1,15}(\.\d{1,2})?$/.test(s), "invalidNumber");
@@ -16,6 +17,15 @@ const optDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")).option
 const classification = z.enum(["steel", "carton", "subcontract_sewing", "other"]);
 
 const NOTIFYING = new Set(["submit_request", "act_on_task", "add_comment", "record_payment", "confirm_payment", "complete_post_review", "record_purchase_execution"]);
+
+/** Saves the requester name typed on the form; skipped when it is unchanged, so nothing calls the database for it needlessly. */
+async function saveRequesterName(requestId: string, name: string | undefined): Promise<ActionResult<null> | null> {
+  if (name === undefined) return null;
+  const supabase = await createClient();
+  const { data: row } = await supabase.from("requests").select("*, requester:profiles!requests_requester_id_fkey(full_name)").eq("id", requestId).maybeSingle();
+  if (!row || requesterName(row as never) === name.replace(/\s+/g, " ").trim()) return null;
+  return rpc<null>("set_requester_name", { p_request: requestId, p_name: name });
+}
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<ActionResult<T>> {
   const supabase = await createClient();
@@ -73,17 +83,21 @@ const purchaseData = z.object({
   title: text(200).min(3).optional(), department_id: uuid.optional(), classification: classification.optional(),
   required_delivery_date: optDate, delivery_location: text(300).optional(), purpose: text(2000).optional(),
   items: z.array(purchaseItem).max(500).optional(),
-  po_code: text(60).optional(), request_no: text(40).optional(),
+  po_code: text(60).optional(), request_no: text(40).optional(), requester_name: text(120).optional(),
 }).strict();
 
 export async function savePurchaseAction(requestId: string, lockVersion: number, data: unknown): Promise<ActionResult<number>> {
   const p = purchaseData.safeParse(data);
   if (!uuid.safeParse(requestId).success || !p.success) return bad(p.error?.issues[0]?.path.join("."));
-  const { po_code: poCode, request_no: requestNo, ...rest } = p.data;
+  const { po_code: poCode, request_no: requestNo, requester_name: reqName, ...rest } = p.data;
   const r = await rpc<number>("save_purchase_request", { p_request: requestId, p_lock_version: lockVersion, p_data: rest });
   if (r.ok && requestNo !== undefined && requestNo.trim() !== "") {
     const c = await rpc<null>("set_request_no", { p_request: requestId, p_no: requestNo });
     if (!c.ok) { revalidatePath(`/requests/${requestId}`); return c; }
+  }
+  if (r.ok) {
+    const n = await saveRequesterName(requestId, reqName);
+    if (n && !n.ok) { revalidatePath(`/requests/${requestId}`); return n; }
   }
   if (r.ok && poCode !== undefined) {
     const c = await rpc<null>("set_po_code", { p_request: requestId, p_code: poCode });
@@ -133,12 +147,18 @@ const paymentData = z.object({
   payment_due_date: optDate, payment_method: z.enum(["bank_transfer", "cash"]).optional(), beneficiary_name: text(300).optional(),
   bank_account_no: text(50).optional(), bank_name: text(200).optional(), supplier_id: uuid.or(z.literal("")).optional(), accounting_note: text(2000).optional(),
   items: z.array(z.object({ id: uuid.optional().or(z.literal("")), description: text(500).min(1), amount: money.refine((s) => Number(s) > 0, "positive"), notes: text(500).optional() })).max(500).optional(),
+  requester_name: text(120).optional(),
 }).strict();
 
 export async function savePaymentAction(requestId: string, lockVersion: number, data: unknown): Promise<ActionResult<number>> {
   const p = paymentData.safeParse(data);
   if (!uuid.safeParse(requestId).success || !p.success) return bad(p.error?.issues[0]?.path.join("."));
-  const r = await rpc<number>("save_payment_request", { p_request: requestId, p_lock_version: lockVersion, p_data: p.data });
+  const { requester_name: reqName, ...fields } = p.data;
+  const r = await rpc<number>("save_payment_request", { p_request: requestId, p_lock_version: lockVersion, p_data: fields });
+  if (r.ok) {
+    const n = await saveRequesterName(requestId, reqName);
+    if (n && !n.ok) { revalidatePath(`/requests/${requestId}`); return n; }
+  }
   revalidatePath(`/requests/${requestId}`);
   return r;
 }

@@ -20,7 +20,7 @@ export type PaymentItemInput = { id?: string; key: string; description: string; 
 export type PaymentInput = {
   title: string; department_id: string; classification: string; related_purchase_request_id: string; po_reference: string; grn_reference: string;
   invoice_no: string; invoice_date: string; payment_purpose: string; payment_type: "regular" | "advance"; payment_due_date: string;
-  payment_method: "bank_transfer" | "cash"; beneficiary_name: string; bank_account_no: string; bank_name: string; supplier_id: string; items: PaymentItemInput[];
+  payment_method: "bank_transfer" | "cash"; beneficiary_name: string; bank_account_no: string; bank_name: string; supplier_id: string; items: PaymentItemInput[]; requester_name?: string;
 };
 const SCALARS = ["title", "department_id", "classification", "related_purchase_request_id", "po_reference", "grn_reference", "invoice_no", "invoice_date",
   "payment_purpose", "payment_type", "payment_due_date", "payment_method", "beneficiary_name", "bank_account_no", "bank_name", "supplier_id"] as const;
@@ -33,7 +33,7 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
   departments: { id: string; name_vi: string; name_en: string }[]; suppliers: { id: string; name: string; bank_account_no?: string | null; bank_name?: string | null }[];
   purchases: PurchaseOption[];
   /** read-only header data of the paper form */
-  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; routeCols?: Record<string, { vi: string; en: string; hideInPrint?: boolean }[]>; documents: string[] };
+  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; requesterAccount?: string; requesterEditable?: boolean; threshold: string; routeCols?: Record<string, { vi: string; en: string; hideInPrint?: boolean }[]>; documents: string[] };
 }) {
   const t = useTranslations("form");
   const tc = useTranslations("common");
@@ -44,7 +44,8 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
   const bus = useEditorBus();
   const [v, setV] = useState<PaymentInput>(initial);
   const can = (f: string) => editable.includes(f);
-  const anyEditable = editable.length > 0;
+  const nameEditable = !!sheet.requesterEditable;
+  const anyEditable = editable.length > 0 || nameEditable;
 
   const fieldsKey = editable.join(",");
   const save = useCallback(async (lock: number, val: PaymentInput) => {
@@ -52,11 +53,12 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
     const canSave = (f: string) => allowed.includes(f);
     const data: Record<string, unknown> = {};
     for (const f of SCALARS) if (canSave(f)) data[f] = val[f];
+    if (nameEditable) data.requester_name = val.requester_name ?? "";
     if (canSave("items")) data.items = val.items.filter((i) => i.description.trim()).map(({ id, key: _key, ...rest }) => ({ ...(id ? { id } : {}), ...rest, amount: rest.amount || "0" }));
     const r = await savePaymentAction(requestId, lock, data);
     if (r.ok) router.refresh();
     return r;
-  }, [requestId, fieldsKey, router]);
+  }, [requestId, fieldsKey, router, nameEditable]);
   const auto = useAutosave(v, lockVersion, save, anyEditable, 1500, bus);
   useEffect(() => bus.register({ flush: auto.flush, getLock: auto.getLock }), [bus, auto.flush, auto.getLock]);
   // Rows saved on the server get ids; adopt them after a refresh so later saves update instead of re-inserting.
@@ -90,7 +92,10 @@ export function PaymentEditor({ requestId, initial, lockVersion, editable, depar
       <table className="w-full table-fixed border-collapse">
         <colgroup><col className="w-[22%]" /><col className="w-[28%]" /><col className="w-[20%]" /><col className="w-[30%]" /></colgroup>
         <tbody>
-          <tr><Lbl vi="Người đề nghị /" en="Requested by:" /><Val>{sheet.requester}</Val><Lbl vi="Số ĐNTT:" en="Request No.:" /><Val className="font-bold">{sheet.requestNo}</Val></tr>
+          <tr><Lbl vi="Người đề nghị /" en="Requested by:" htmlFor="p-reqname" />
+            {nameEditable
+              ? <EditCell><input id="p-reqname" className={cellInput} value={v.requester_name ?? ""} maxLength={120} placeholder={sheet.requesterAccount} onChange={(e) => set("requester_name", e.target.value)} /></EditCell>
+              : <Val>{sheet.requester}</Val>}<Lbl vi="Số ĐNTT:" en="Request No.:" /><Val className="font-bold">{sheet.requestNo}</Val></tr>
           <tr><Lbl vi="Ngày đề nghị /" en="Request date:" /><Val>{sheet.requestDate}</Val>
             <Lbl vi="Bộ phận /" en="Department:" htmlFor="p-dept" />
             <EditCell><select id="p-dept" className={cellInput} value={v.department_id} disabled={dis("department_id")} onChange={(e) => set("department_id", e.target.value)}>

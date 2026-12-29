@@ -17,7 +17,7 @@ import { cellInput, EditCell, Head, Lbl, predictRoute, routeColumns, Sheet, Shee
 export const CLS_LABEL: Record<string, string> = { steel: "Thép / Steel", carton: "Thùng / Carton", subcontract_sewing: "May gia công / Subcontract sewing", other: "Khác / Other" };
 
 export type PurchaseItemInput = { id?: string; key: string; item_code: string; item_name: string; specification: string; unit: string; quantity: string; unit_price: string; notes: string };
-export type PurchaseInput = { title: string; department_id: string; classification: string; required_delivery_date: string; delivery_location: string; purpose: string; items: PurchaseItemInput[]; po_code?: string; request_no?: string };
+export type PurchaseInput = { title: string; department_id: string; classification: string; required_delivery_date: string; delivery_location: string; purpose: string; items: PurchaseItemInput[]; po_code?: string; request_no?: string; requester_name?: string };
 
 const CLASSES = ["steel", "carton", "subcontract_sewing", "other"] as const;
 const newKey = () => (typeof crypto !== "undefined" ? crypto.randomUUID() : String(Math.random()));
@@ -28,7 +28,7 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
   /** section 3 of the form (quotation comparison), rendered between the items and the approval section */
   quotations?: React.ReactNode;
   /** read-only header data of the paper form */
-  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; threshold: string; routeCols?: Record<string, { vi: string; en: string; hideInPrint?: boolean }[]>; quoteTotal: string | null; poEditable?: boolean; noSuggest?: Record<string, string> };
+  sheet: { company: SheetCompany; requestNo: string; requestDate: string; requester: string; requesterAccount?: string; requesterEditable?: boolean; threshold: string; routeCols?: Record<string, { vi: string; en: string; hideInPrint?: boolean }[]>; quoteTotal: string | null; poEditable?: boolean; noSuggest?: Record<string, string> };
 }) {
   const t = useTranslations("form");
   const tc = useTranslations("common");
@@ -37,10 +37,11 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
   const bus = useEditorBus();
   const [v, setV] = useState<PurchaseInput>(initial);
   const can = (f: string) => editable.includes(f);
-  const anyEditable = !!sheet.poEditable || editable.some((f) => ["title", "department_id", "classification", "required_delivery_date", "delivery_location", "purpose", "items"].includes(f));
+  const anyEditable = !!sheet.poEditable || !!sheet.requesterEditable || editable.some((f) => ["title", "department_id", "classification", "required_delivery_date", "delivery_location", "purpose", "items"].includes(f));
 
   const fieldsKey = editable.join(",");
   const poEditable = !!sheet.poEditable;
+  const nameEditable = !!sheet.requesterEditable;
   const save = useCallback(async (lock: number, val: PurchaseInput) => {
     const allowed = fieldsKey.split(",");
     const canSave = (f: string) => allowed.includes(f);
@@ -50,11 +51,12 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
       data.po_code = (val.po_code ?? "").trim();
       if ((val.request_no ?? "").trim()) data.request_no = (val.request_no ?? "").trim();
     }
+    if (nameEditable) data.requester_name = val.requester_name ?? "";
     if (canSave("items")) data.items = val.items.filter((i) => i.item_name.trim() || i.unit.trim()).map(({ id, key: _key, ...rest }) => ({ ...(id ? { id } : {}), ...rest, quantity: rest.quantity || "0", unit_price: rest.unit_price || "0" }));
     const r = await savePurchaseAction(requestId, lock, data);
     if (r.ok) router.refresh();
     return r;
-  }, [requestId, fieldsKey, router, poEditable]);
+  }, [requestId, fieldsKey, router, poEditable, nameEditable]);
 
   const auto = useAutosave(v, lockVersion, save, anyEditable, 1500, bus);
   useEffect(() => bus.register({ flush: auto.flush, getLock: auto.getLock }), [bus, auto.flush, auto.getLock]);
@@ -96,7 +98,10 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
           <tr><Lbl vi="Mã PO (nếu có):" en="PO code (optional)" htmlFor="po" />
             <EditCell colSpan={3}><input id="po" className={cn(cellInput, "font-mono")} value={v.po_code ?? ""} maxLength={60} disabled={!sheet.poEditable}
               placeholder="Không bắt buộc / optional" onChange={(e) => set("po_code", e.target.value)} /></EditCell></tr>
-          <tr><Lbl vi="Người đề nghị /" en="Requested by:" /><Val>{sheet.requester}</Val>
+          <tr><Lbl vi="Người đề nghị /" en="Requested by:" htmlFor="reqname" />
+            {nameEditable
+              ? <EditCell><input id="reqname" className={cellInput} value={v.requester_name ?? ""} maxLength={120} placeholder={sheet.requesterAccount} onChange={(e) => set("requester_name", e.target.value)} /></EditCell>
+              : <Val>{sheet.requester}</Val>}
             <Lbl vi="Bộ phận /" en="Department:" htmlFor="dept" />
             <EditCell><select id="dept" className={cellInput} value={v.department_id} disabled={dis("department_id")} onChange={(e) => set("department_id", e.target.value)}>
               {departments.map((d) => <option key={d.id} value={d.id}>{locale === "vi" ? d.name_vi : d.name_en}</option>)}

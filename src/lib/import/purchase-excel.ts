@@ -6,6 +6,7 @@ import ExcelJS from "exceljs";
  */
 export type ImportedPurchase = {
   requestNo: string | null;
+  requesterName: string;
   purpose: string;
   requiredDeliveryDate: string;
   deliveryLocation: string;
@@ -62,6 +63,12 @@ function asDate(v: unknown): string {
 }
 
 const CLASS: Record<string, ImportedPurchase["classification"]> = { "thép": "steel", "thùng": "carton", "may gia công": "subcontract_sewing", "khác": "other" };
+
+/** A blank template has the next label ("Bộ phận / Department:") beside the requester label: that is not a name. */
+function personName(s: string): string {
+  const v = s.replace(/\s+/g, " ").trim();
+  return !v || /[:/]/.test(v) ? "" : v.slice(0, 120);
+}
 
 export async function parsePurchaseExcel(data: ArrayBuffer): Promise<ImportedPurchase> {
   const wb = new ExcelJS.Workbook();
@@ -148,6 +155,8 @@ export async function parsePurchaseExcel(data: ArrayBuffer): Promise<ImportedPur
 
   return {
     requestNo: asText(after("số đnmh")) || null,
+    // only the header block: the sign-off section further down also has a "Người đề nghị" column
+    requesterName: head ? personName(asText(after("người đề nghị", 0, head.n - 1))) : "",
     purpose: asText(after("lý do mua")).slice(0, 2000),
     requiredDeliveryDate: asDate(after("ngày cần có hàng")),
     deliveryLocation: asText(after("địa điểm nhận hàng")).slice(0, 300),

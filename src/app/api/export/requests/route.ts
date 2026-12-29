@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession, hasPerm } from "@/server/session";
 import { listRequests, one, type ListFilters } from "@/server/queries";
+import { requesterName } from "@/lib/requester-name";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export async function GET(req: Request) {
     const stage = one(inst?.current_stage as never) as { name_vi: string } | null;
     return [r.request_no, r.request_type, r.title, r.status, r.route_code, r.classification, r.total_amount,
       (one(r.company) as { name_vi: string } | null)?.name_vi, (one(r.department) as { name_vi: string } | null)?.name_vi,
-      (one(r.requester) as { full_name: string } | null)?.full_name, r.created_at, r.submitted_at, r.approved_at,
+      requesterName(r), r.created_at, r.submitted_at, r.approved_at,
       ["in_review", "pending_approval"].includes(r.status) ? stage?.name_vi : ""].map(cell).join(",");
   });
   const supabase = await createClient();

@@ -5,6 +5,7 @@ import { formatVnd } from "@/lib/domain/money";
 import { formatDate, formatDateTime, formatFileSize } from "@/lib/domain/format";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
 import { one } from "@/server/queries";
+import { requesterName } from "@/lib/requester-name";
 import { isSigned, SIGN_STATE, signOffColumns } from "@/server/sign-off";
 
 const fontDir = path.join(process.cwd(), "src/assets/fonts");
@@ -187,7 +188,7 @@ function SignOff({ ctx }: { ctx: PdfContext }) {
 function PurchaseForm({ ctx }: { ctx: PdfContext }) {
   const b = ctx.b; const r = b.req; const pr = b.purchase as Record<string, string | null> | null;
   const sel = b.quotations.find((q) => q.id === pr?.selected_quotation_id);
-  const requester = (one(r.requester) as { full_name: string } | null)?.full_name ?? "";
+  const requester = requesterName(r as never);
   const dept = one(r.department) as { name_vi: string; name_en: string } | null;
   const W = [6, 16, 34, 8, 10, 12, 14];
   // quotation comparison block (template shows suppliers 1–3)
@@ -255,7 +256,7 @@ function PurchaseForm({ ctx }: { ctx: PdfContext }) {
 function PaymentForm({ ctx }: { ctx: PdfContext }) {
   const b = ctx.b; const r = b.req; const p = b.payment as Record<string, string | null> | null;
   const related = one(p?.related as never) as { request_no: string } | null;
-  const requester = (one(r.requester) as { full_name: string } | null)?.full_name ?? "";
+  const requester = requesterName(r as never);
   const dept = one(r.department) as { name_vi: string; name_en: string } | null;
   const W = [8, 52, 20, 20];
   const docs = b.documents.filter((d) => !d.is_removed).flatMap((d) => d.versions.filter((v) => v.status === "active").map((v) => v.original_filename));

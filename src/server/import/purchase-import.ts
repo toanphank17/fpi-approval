@@ -62,6 +62,10 @@ export async function applyPurchaseImport(requestId: string, parsed: ImportedPur
     if (!r.ok) return r;
     lock = r.data;
   }
+  if (parsed.requesterName) {
+    const n = await call<null>("set_requester_name", { p_request: requestId, p_name: parsed.requesterName });
+    if (!n.ok) warnings.push("REQUESTER_NAME_NOT_SET");
+  }
   let requestNo: string | null = null;
   if (classChanged) {
     // the number carries the category (THEP / THUNG / MAY / KHAC), so it follows the classification read from the file

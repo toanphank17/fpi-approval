@@ -1,5 +1,6 @@
 import type { RequestBundle } from "@/server/request-bundle";
 import { one } from "@/server/queries";
+import { requesterName } from "@/lib/requester-name";
 import { formatVnd } from "@/lib/domain/money";
 import { formatDate, formatDateTime } from "@/lib/domain/format";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
@@ -51,7 +52,7 @@ export function PurchaseFormSheet({ b, company }: { b: RequestBundle; company: C
   const r = b.req; const pr = b.purchase as Record<string, string | null> | null;
   const sel = b.quotations.find((q) => q.id === pr?.selected_quotation_id);
   const selIdx = sel ? b.quotations.indexOf(sel) : -1;
-  const requester = (one(r.requester) as { full_name: string } | null)?.full_name ?? "";
+  const requester = requesterName(r as never);
   const dept = one(r.department) as { name_vi: string; name_en: string } | null;
   const qs = [0, 1, 2].map((i) => b.quotations[i]);
   const itemsTotal = b.items.reduce((a, i) => a + BigInt(i.subtotal ?? 0), BigInt(0));
@@ -121,7 +122,7 @@ export function PurchaseFormSheet({ b, company }: { b: RequestBundle; company: C
 export function PaymentFormSheet({ b, company }: { b: RequestBundle; company: Company }) {
   const r = b.req; const p = b.payment as Record<string, string | null> | null;
   const related = one(p?.related as never) as { request_no: string } | null;
-  const requester = (one(r.requester) as { full_name: string } | null)?.full_name ?? "";
+  const requester = requesterName(r as never);
   const dept = one(r.department) as { name_vi: string; name_en: string } | null;
   const docs = b.documents.filter((d) => !d.is_removed).flatMap((d) => d.versions.filter((v) => v.status === "active").map((v) => v.original_filename));
   const method = p?.payment_method === "cash" ? "Tiền mặt / Cash" : "Chuyển khoản / Bank transfer";

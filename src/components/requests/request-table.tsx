@@ -7,6 +7,7 @@ import { Money, DateText } from "@/components/money";
 import { RouteBadge, StatusBadge, TypeBadge } from "./badges";
 import type { RequestRow } from "@/server/queries";
 import { DeleteRequestButton } from "@/components/delete-request-button";
+import { requesterName } from "@/lib/requester-name";
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
@@ -44,7 +45,7 @@ export function RequestTable({ rows, showType = true, currentUserId }: { rows: R
                   <TD className="whitespace-nowrap font-medium"><div className="flex items-center gap-1.5"><Link className="text-primary hover:underline" href={`/requests/${r.id}`}>{r.request_no}</Link>{mineDraft(r) ? <DeleteRequestButton requestId={r.id} requestNo={r.request_no} compact /> : null}</div>{r.po_code ? <span className="block text-[11px] font-normal text-muted-foreground">{r.po_code}</span> : null}</TD>
                   <TD className="max-w-72"><span className="line-clamp-2">{r.title}</span></TD>
                   {showType ? <TD><TypeBadge type={r.request_type} /></TD> : null}
-                  <TD className="whitespace-nowrap">{one(r.requester)?.full_name}</TD>
+                  <TD className="whitespace-nowrap">{requesterName(r)}</TD>
                   <TD className="whitespace-nowrap text-muted-foreground">{nm(one(r.department))}</TD>
                   <TD className="text-right"><Money value={r.total_amount} /></TD>
                   <TD><div className="flex flex-wrap gap-1"><StatusBadge status={r.status} />{r.route_code ? <RouteBadge route={r.route_code} /> : null}</div></TD>
@@ -65,7 +66,7 @@ export function RequestTable({ rows, showType = true, currentUserId }: { rows: R
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-primary">{r.request_no}{r.po_code ? <span className="ml-1.5 font-normal text-muted-foreground">{r.po_code}</span> : null}</p>
                   <p className="truncate text-sm font-medium">{r.title}</p>
-                  <p className="text-xs text-muted-foreground">{one(r.requester)?.full_name}</p>
+                  <p className="text-xs text-muted-foreground">{requesterName(r)}</p>
                 </div>
                 <Money value={r.total_amount} className="text-sm font-semibold" />
               </div>

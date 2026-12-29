@@ -27,6 +27,7 @@ import { duplicateFormAction } from "@/server/actions/requests";
 import { DeleteRequestButton } from "@/components/delete-request-button";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
 import { PaymentFormSheet, PurchaseFormSheet } from "@/components/detail/form-sheet";
+import { creatorIfDifferent, requesterName } from "@/lib/requester-name";
 
 export default async function RequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
@@ -88,7 +89,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
           </div>
           <h1 className="mt-1 text-xl font-semibold tracking-tight">{r.title}</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {one(r.requester)?.full_name} · {pick(one(r.company), locale)} · {pick(one(r.department), locale)} · <DateText value={r.created_at} />
+            {requesterName(r)}{creatorIfDifferent(r) ? ` (${t("createdByAccount", { name: creatorIfDifferent(r)! })})` : ""} · {pick(one(r.company), locale)} · {pick(one(r.department), locale)} · <DateText value={r.created_at} />
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:justify-end">
