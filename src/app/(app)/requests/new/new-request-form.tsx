@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { useErrorText } from "@/components/use-error-text";
+import { RequestNoCheck } from "@/components/request-no-check";
 
 export function NewRequestForm({ type, options, noSuggest = {} }: { type: "purchase" | "payment"; options: { companyId: string; departmentId: string; label: string }[]; noSuggest?: Record<string, string> }) {
   const t = useTranslations("form");
@@ -20,7 +21,9 @@ export function NewRequestForm({ type, options, noSuggest = {} }: { type: "purch
   const errorText = useErrorText();
   const ti = useTranslations("import");
   const [title, setTitle] = useState("");
-  const [no, setNo] = useState("");
+  // start from the next free number; it follows the classification until the user types their own
+  const [no, setNo] = useState(noSuggest.other ?? "");
+  const changeCls = (c: string) => { setCls(c); setNo((cur) => (!cur || Object.values(noSuggest).includes(cur) ? noSuggest[c] ?? cur : cur)); };
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [previewErr, setPreviewErr] = useState<string | null>(null);
   const [reading, startReading] = useTransition();
@@ -33,8 +36,8 @@ export function NewRequestForm({ type, options, noSuggest = {} }: { type: "purch
     setPreview(r.data);
     // only what the file states clearly is filled in; the user still checks it
     if (r.data.purpose && !title) setTitle(r.data.purpose.slice(0, 200));
-    if (r.data.classification) setCls(r.data.classification);
-    if (r.data.suggestedNo && !no) setNo(r.data.suggestedNo);
+    if (r.data.classification) changeCls(r.data.classification);
+    if (r.data.suggestedNo && (!no || Object.values(noSuggest).includes(no))) setNo(r.data.suggestedNo);
   });
   const o = options[sel];
   return (
@@ -73,7 +76,7 @@ export function NewRequestForm({ type, options, noSuggest = {} }: { type: "purch
         <Input id="title" name="title" required minLength={3} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
       <Field label={t("classification")} htmlFor="classification" hint={t("classificationHint")}>
-        <NativeSelect id="classification" name="classification" value={cls} onChange={(e) => setCls(e.target.value)}>
+        <NativeSelect id="classification" name="classification" value={cls} onChange={(e) => changeCls(e.target.value)}>
           {(["steel", "carton", "subcontract_sewing", "other"] as const).map((c) => <option key={c} value={c}>{tcl(c)}</option>)}
         </NativeSelect>
       </Field>
@@ -81,6 +84,7 @@ export function NewRequestForm({ type, options, noSuggest = {} }: { type: "purch
         <Field label={t("purchaseNo")} htmlFor="request_no" hint={t("purchaseNoHint", { example: noSuggest[cls] ?? "DNMH_261225_THEP_001" })}>
           <Input id="request_no" name="request_no" required autoComplete="off" className="font-mono uppercase" value={no} onChange={(e) => setNo(e.target.value)}
             pattern="[Dd][Nn][Mm][Hh]_[0-9]{6}_(THEP|THUNG|MAY|KHAC|thep|thung|may|khac)_[0-9]{3}" placeholder={noSuggest[cls] ?? "DNMH_YYMMDD_THEP_001"} />
+          <RequestNoCheck value={no} onUse={setNo} />
         </Field>
       ) : null}
       {state && !state.ok ? <Alert tone="error">{errorText(state.error)}</Alert> : null}

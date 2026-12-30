@@ -11,6 +11,7 @@ import { savePurchaseAction } from "@/server/actions/requests";
 import { useAutosave } from "./use-autosave";
 import { SaveIndicator } from "./save-indicator";
 import { useEditorBus } from "./editor-bus";
+import { RequestNoCheck } from "@/components/request-no-check";
 import { cn } from "@/lib/utils";
 import { cellInput, EditCell, Head, Lbl, predictRoute, routeColumns, Sheet, SheetHeader, SheetSection, SignOffPreview, Val, type SheetCompany } from "@/components/sheet";
 
@@ -93,7 +94,8 @@ export function PurchaseEditor({ requestId, initial, lockVersion, editable, depa
           <tr><Lbl vi="Ngày đề nghị:" en="Request date" /><Val>{sheet.requestDate}</Val><Lbl vi="Số ĐNMH:" en="Request No.:" htmlFor="reqno" />
             {sheet.poEditable
               ? <EditCell><input id="reqno" className={cn(cellInput, "font-mono font-bold uppercase")} value={v.request_no ?? ""} maxLength={40}
-                  placeholder={sheet.noSuggest?.[v.classification] ?? "DNMH_261225_THEP_001"} onChange={(e) => set("request_no", e.target.value.toUpperCase())} /></EditCell>
+                  placeholder={sheet.noSuggest?.[v.classification] ?? "DNMH_261225_THEP_001"} onChange={(e) => set("request_no", e.target.value.toUpperCase())} />
+                  <div className="px-1.5 pb-1"><RequestNoCheck value={v.request_no ?? ""} excludeId={requestId} onUse={(n) => set("request_no", n)} /></div></EditCell>
               : <Val className="font-bold">{sheet.requestNo}</Val>}</tr>
           <tr><Lbl vi="Mã PO (nếu có):" en="PO code (optional)" htmlFor="po" />
             <EditCell colSpan={3}><input id="po" className={cn(cellInput, "font-mono")} value={v.po_code ?? ""} maxLength={60} disabled={!sheet.poEditable}
