@@ -11,6 +11,8 @@ type Locale = "vi" | "en";
 
 
 // Tom (2026-12-30): every email is headed with the Đại Phát company name, like the forms
+/** Tom (2026-12-30): the subject line names the company too */
+const SUBJECT_PREFIX = "[Đại Phát] ";
 const DP_NAME_VI = "CÔNG TY TNHH SẢN XUẤT THƯƠNG MẠI QUỐC TẾ ĐẠI PHÁT";
 const DP_NAME_EN = "DAI PHAT INTERNATIONAL TRADE PRODUCTION CO., LTD";
 function letterhead(sub: string) {
@@ -63,7 +65,7 @@ export function renderEmail(event: string, p: EmailPayload, locale: Locale, base
   const L = LABELS[locale];
   const stage = (locale === "vi" ? p.stage_vi : p.stage_en) ?? "";
   const subjectTpl = SUBJECT[event]?.[locale] ?? `${event} {no}`;
-  const subject = (p.cc ? "[CC] " : "") + subjectTpl.replace("{no}", p.request_no ?? "").replace("{stage}", stage).replace(/ – $/, "");
+  const subject = SUBJECT_PREFIX + (p.cc ? "[CC] " : "") + subjectTpl.replace("{no}", p.request_no ?? "").replace("{stage}", stage).replace(/ – $/, "");
   const url = new URL(p.path && p.path.startsWith("/requests/") ? p.path : "/inbox", baseUrl).toString();
   const rows: [string, string][] = [
     [L.no, p.request_no ?? ""],
@@ -106,7 +108,7 @@ ${letterhead(heading)}
 /** Tells a user administrator that someone verified a new self-registered account and is waiting for a role. */
 function renderUserRegistered(p: EmailPayload, locale: Locale, baseUrl: string) {
   const U = USER_REG[locale];
-  const subject = SUBJECT.user_registered[locale].replace("{name}", p.full_name ?? p.email ?? "");
+  const subject = SUBJECT_PREFIX + SUBJECT.user_registered[locale].replace("{name}", p.full_name ?? p.email ?? "");
   const url = new URL(p.path && p.path.startsWith("/admin/users") ? p.path : "/admin/users", baseUrl).toString();
   return frame(locale, "DP Approval", subject, [[U.name, p.full_name ?? ""], [U.email, p.email ?? ""]], url, U.open, U.note);
 }
@@ -129,7 +131,7 @@ function renderCfoDigest(p: EmailPayload, locale: Locale, baseUrl: string) {
   const D = DIGEST[locale]; const L = LABELS[locale];
   const items = p.items ?? [];
   const total = items.reduce((a, i) => a + (Number(i.amount) || 0), 0);
-  const subject = D.subject.replace("{week}", p.week ?? "");
+  const subject = SUBJECT_PREFIX + D.subject.replace("{week}", p.week ?? "");
   const intro = D.intro.replace("{n}", String(items.length)).replace("{total}", formatVnd(String(total), locale));
   const listUrl = new URL("/requests?type=purchase", baseUrl).toString();
   const cell = "padding:6px 8px;border-bottom:1px solid #E2E8F0;vertical-align:top";
