@@ -60,7 +60,8 @@ export default async function EditRequestPage({ params, searchParams }: { params
   });
   const setting = (k: string, d: number) => Number((settings ?? []).find((s) => s.key === k)?.value ?? d);
   const memberDepts = new Set(session.memberships.filter((m) => m.companyId === companyId).map((m) => m.departmentId));
-  const departments = ref.departments.filter((d) => d.company_id === companyId && (memberDepts.has(d.id) || d.id === deptId));
+  // a membership with no department covers every department of the company (same choice as on the create page)
+  const departments = ref.departments.filter((d) => d.company_id === companyId && ((d.is_active && (memberDepts.has(null) || memberDepts.has(d.id))) || d.id === deptId));
   const company = ref.companies.find((c) => c.id === companyId);
   // every form is headed with Đại Phát (Tom, 2026-12-24)
   const formCompany = ref.companies.find((c) => c.code === "DAI_PHAT") ?? company;
