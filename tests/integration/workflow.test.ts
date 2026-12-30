@@ -283,15 +283,21 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     expect(asked).not.toContain("requester@fpi-demo.test");
     const mail = (await su.query("select id from email_outbox where request_id=$1 and event_type='fully_approved'", [id])).rows[0];
     expect(mail).toBeTruthy();
-    // Tom (2026-12-25): approvers get in-app notices only; the one email goes to the requester when fully approved
-    const sent = (await su.query("select o.event_type, p.email from email_outbox o join profiles p on p.id = o.recipient_user_id where o.request_id=$1", [id])).rows;
-    expect(sent).toEqual([{ event_type: "fully_approved", email: "requester@fpi-demo.test" }]);
+    // Tom (2026-12-30): the next step's approver gets an email, and the requester gets one at the end
+    const sent = (await su.query("select o.event_type, p.email from email_outbox o join profiles p on p.id = o.recipient_user_id where o.request_id=$1 order by o.created_at, p.email", [id])).rows;
+    expect(sent).toEqual([{ event_type: "approval_required", email: "fm@fpi-demo.test" }, { event_type: "fully_approved", email: "requester@fpi-demo.test" }]);
     const inApp = (await su.query("select count(*)::int c from notifications where request_id=$1", [id])).rows[0].c;
     expect(inApp).toBeGreaterThan(1);
     await su.query("select public.complete_email($1,false,'mock',null,'SMTP timeout',false)", [mail.id]);
     const row = (await su.query("select status, retry_count, last_error from email_outbox where id=$1", [mail.id])).rows[0];
     expect(row).toMatchObject({ status: "failed", retry_count: 1, last_error: "SMTP timeout" });
     expect((await status(id)).status).toBe("completed");
+    // a return emails the requester; the resubmission emails the step's approver again
+    await su.query("delete from rate_limits"); // this file submits many requests within a minute
+    const r2 = await makePurchase("requester", 1000000, 2);
+    await decide("fm", r2, "return", "Thiếu báo giá");
+    const sent2 = (await su.query("select o.event_type, p.email from email_outbox o join profiles p on p.id = o.recipient_user_id where o.request_id=$1 order by o.created_at, p.email", [r2])).rows;
+    expect(sent2).toEqual([{ event_type: "approval_required", email: "fm@fpi-demo.test" }, { event_type: "request_returned", email: "requester@fpi-demo.test" }]);
   });
 
   it("ĐNMH A post-review: any of FC, CFO, Ms Thùy, CEO completes it; FPI finance roles record and confirm Đại Phát payments", async () => {
