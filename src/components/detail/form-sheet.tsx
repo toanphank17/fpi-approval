@@ -98,13 +98,13 @@ export function PurchaseFormSheet({ b, company }: { b: RequestBundle; company: C
             <tr><Lbl vi="Tổng thanh toán (VND)" en="Total payable" />{qs.map((q, i) => <Val key={i} className="text-right tabular-nums">{q ? vnd(q.total_payable) : ""}</Val>)}</tr>
             <tr><Lbl vi="Ngày dự kiến giao" en="Expected delivery date" />{qs.map((q, i) => <Val key={i}>{q?.delivery_lead_time}</Val>)}</tr>
             <tr><Lbl vi="Ghi chú" en="Note" />{qs.map((q, i) => <Val key={i} className="whitespace-pre-line">{q ? [q.payment_terms ? `TT: ${q.payment_terms}` : "", q.notes ?? ""].filter(Boolean).join("\n") : ""}</Val>)}</tr>
-            <tr><Val colSpan={4} className="text-xs italic">So sánh tối thiểu 2 báo giá dưới 50 triệu hoặc 3 báo giá từ 50 triệu.<br />Compare at least 2 quotes below VND 50m or 3 quotes from VND 50m.</Val></tr>
+            <tr><Val colSpan={4} className="text-xs italic">So sánh tối thiểu 2 báo giá; chỉ có 1 nhà cung cấp thì ghi lý do.<br />Compare at least 2 quotes; with a single supplier, give the reason.</Val></tr>
             <tr><Lbl vi="Nhà cung cấp đề xuất" en="Recommended supplier" /><Val colSpan={3}>{sel ? `Nhà cung cấp ${selIdx + 1} / Supplier ${selIdx + 1}: ${sel.supplier?.name ?? ""}` : ""}</Val></tr>
             <tr><Lbl vi="Lý do lựa chọn /" en="Reason for selection" /><Val colSpan={3}>{pr?.selection_reason}</Val></tr>
             <tr><Lbl vi="Tổng tiền báo giá /" en="Proposed total" /><Val colSpan={3} className="font-bold">{sel ? `${vnd(sel.total_payable)} VNĐ` : ""}</Val></tr>
             <tr><Lbl vi="Bằng chữ" en="In words" /><Val colSpan={3}><Words amount={r.total_amount} /></Val></tr>
             {b.quotations.length > 3 ? <tr><Val colSpan={4} className="text-xs">Còn {b.quotations.length - 3} báo giá khác / {b.quotations.length - 3} more quotation(s): xem bảng so sánh đầy đủ bên dưới / see the full comparison below.</Val></tr> : null}
-            {pr?.quotation_exception ? <tr><Lbl vi="Ngoại lệ thiếu báo giá" en="Quotation exception" /><Val colSpan={3} className="text-amber-800">{pr.quotation_exception_reason}</Val></tr> : null}
+            {pr?.quotation_exception ? <tr><Lbl vi="Lý do chỉ có 1 nhà cung cấp" en="Reason for a single supplier" /><Val colSpan={3} className="text-amber-800">{pr.quotation_exception_reason}</Val></tr> : null}
           </tbody>
         </table>
       </div>

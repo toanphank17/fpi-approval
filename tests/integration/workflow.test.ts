@@ -338,9 +338,15 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     expect((await su.query("select request_no from requests where id=$1", [await makePurchase("requester", 1000000, 2, "carton", false)])).rows[0].request_no).toMatch(new RegExp(`^DNMH_${day}_THUNG_\\d{3}$`));
   });
 
-  it("enforces the 2/3 quotation rule; a chosen supplier counts as confirmed", async () => {
-    await expect(makePurchase("requester", 50000000, 2)).rejects.toThrow(/QUOTATIONS_INSUFFICIENT:2\/3/);
+  it("needs 2 quotations at any amount, or 1 with a reason; a chosen supplier counts as confirmed", async () => {
+    // Tom (2026-12-30): at least 2 quotations whatever the amount
+    await makePurchase("requester", 50000000, 2);
     await expect(makePurchase("requester", 1000000, 1)).rejects.toThrow(/QUOTATIONS_INSUFFICIENT:1\/2/);
+    // only one supplier: the requester writes why, then it can be submitted
+    const single = await makePurchase("requester", 1000000, 1, "other", false);
+    await expectError(A("requester").q("select public.set_quotation_exception($1,$2,true,$3)", [single, await lv(single), "short"]), "EXCEPTION_REASON_REQUIRED");
+    await A("requester").q("select public.set_quotation_exception($1,$2,true,$3)", [single, await lv(single), "Nhà cung cấp độc quyền linh kiện này"]);
+    await A("requester").q("select public.submit_request($1,$2,$3)", [single, await lv(single), key()]);
     const draft = await makePurchase("requester", 1000000, 2, "other", false);
     await A("requester").q("select public.save_purchase_request($1,$2,$3)", [draft, await lv(draft), JSON.stringify({ purpose: "changed only purpose" })]);
     const item = (await su.query("select id from purchase_request_items where request_id=$1", [draft])).rows[0].id;

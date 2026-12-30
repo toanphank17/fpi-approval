@@ -233,14 +233,14 @@ function PurchaseForm({ ctx }: { ctx: PdfContext }) {
         {qrow(B("Tổng thanh toán (VND)", "Total payable"), (q) => vnd(q.total_payable), { right: true })}
         {qrow(B("Ngày dự kiến giao", "Expected delivery date"), (q) => q.delivery_lead_time ?? "")}
         {qrow(B("Ghi chú", "Note"), (q) => [q.payment_terms ? `TT: ${q.payment_terms}` : "", q.notes ?? ""].filter(Boolean).join("\n"))}
-        <Line cells={[{ w: 100, t: "So sánh tối thiểu 2 báo giá dưới 50 triệu hoặc 3 báo giá từ 50 triệu.\nCompare at least 2 quotes below VND 50m or 3 quotes from VND 50m.", italic: true }]} />
+        <Line cells={[{ w: 100, t: "So sánh tối thiểu 2 báo giá; chỉ có 1 nhà cung cấp thì ghi lý do.\nCompare at least 2 quotes; with a single supplier, give the reason.", italic: true }]} />
         <Line cells={[{ w: 28, t: B("Nhà cung cấp đề xuất", "Recommended supplier"), label: true },
           { w: 72, t: sel ? `Nhà cung cấp ${selIdx + 1} / Supplier ${selIdx + 1}: ${sel.supplier?.name ?? ""}` : "" }]} />
         <Line cells={[{ w: 28, t: "Lý do lựa chọn / Reason for selection", label: true }, { w: 72, t: pr?.selection_reason ?? "" }]} />
         <Line cells={[{ w: 28, t: "Tổng tiền báo giá / Proposed total", label: true }, { w: 72, t: sel ? `${vnd(sel.total_payable)} VNĐ` : "", bold: true }]} />
         <Line cells={[{ w: 28, t: B("Bằng chữ", "In words"), label: true }, { w: 72, t: `${vndToVietnameseWords(r.total_amount)}\n(${vndToEnglishWords(r.total_amount)})`, italic: true }]} />
         {b.quotations.length > 3 ? <Line cells={[{ w: 100, t: L(`Còn ${b.quotations.length - 3} báo giá khác: xem bảng so sánh báo giá đầy đủ.`, `${b.quotations.length - 3} more quotation(s): see the full comparison.`) }]} /> : null}
-        {pr?.quotation_exception ? <Line cells={[{ w: 28, t: L("Ngoại lệ thiếu báo giá", "Quotation exception"), label: true }, { w: 72, t: pr.quotation_exception_reason ?? "" }]} /> : null}
+        {pr?.quotation_exception ? <Line cells={[{ w: 28, t: L("Lý do chỉ có 1 nhà cung cấp", "Reason for a single supplier"), label: true }, { w: 72, t: pr.quotation_exception_reason ?? "" }]} /> : null}
       </View>
 
       <Text style={g.sec}>4. Ký xác nhận, phê duyệt và hậu kiểm / Signature, approval and post-review</Text>

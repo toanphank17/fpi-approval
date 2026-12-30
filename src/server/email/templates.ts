@@ -9,6 +9,17 @@ export type EmailPayload = {
 type DigestItem = { id: string; no: string; title: string; route: string; status: string; amount: number | string | null; requester: string | null; company: string };
 type Locale = "vi" | "en";
 
+
+// Tom (2026-12-30): every email is headed with the Đại Phát company name, like the forms
+const DP_NAME_VI = "CÔNG TY TNHH SẢN XUẤT THƯƠNG MẠI QUỐC TẾ ĐẠI PHÁT";
+const DP_NAME_EN = "DAI PHAT INTERNATIONAL TRADE PRODUCTION CO., LTD";
+function letterhead(sub: string) {
+  return `<tr><td style="background:#064E3B;color:#fff;padding:16px 24px;border-radius:10px 10px 0 0">`
+    + `<div style="font-weight:700;font-size:15px;letter-spacing:.2px">${esc(DP_NAME_VI)}</div>`
+    + `<div style="font-size:11px;opacity:.85;margin-top:2px">${esc(DP_NAME_EN)}</div>`
+    + `<div style="font-size:12px;opacity:.85;margin-top:8px">${esc(sub)}</div></td></tr>`;
+}
+
 const SUBJECT: Record<string, Record<Locale, string>> = {
   request_submitted: { vi: "Đã gửi duyệt {no}", en: "{no} submitted for approval" },
   request_resubmitted: { vi: "Đã gửi duyệt lại {no}", en: "{no} resubmitted" },
@@ -67,7 +78,7 @@ export function renderEmail(event: string, p: EmailPayload, locale: Locale, base
   const html = `<!doctype html><html lang="${locale}"><body style="margin:0;background:#F8FAFC;font-family:Inter,Segoe UI,Arial,sans-serif;color:#0F172A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 0"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border:1px solid #E2E8F0;border-radius:10px">
-<tr><td style="background:#064E3B;color:#fff;padding:16px 24px;border-radius:10px 10px 0 0;font-weight:600">DP Approval · ${esc(typeLabel)}</td></tr>
+${letterhead(`DP Approval · ${typeLabel}`)}
 <tr><td style="padding:24px"><h1 style="margin:0 0 16px;font-size:18px">${esc(subject)}</h1>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:4px 0;color:#64748B;width:140px;vertical-align:top">${esc(k)}</td><td style="padding:4px 0">${esc(v)}</td></tr>`).join("")}</table>
 <p style="margin:24px 0"><a href="${esc(url)}" style="background:#047857;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;display:inline-block;font-weight:600">${esc(L.open)}</a></p>
@@ -82,7 +93,7 @@ function frame(locale: Locale, heading: string, subject: string, rows: [string, 
   const html = `<!doctype html><html lang="${locale}"><body style="margin:0;background:#F8FAFC;font-family:Inter,Segoe UI,Arial,sans-serif;color:#0F172A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 0"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border:1px solid #E2E8F0;border-radius:10px">
-<tr><td style="background:#064E3B;color:#fff;padding:16px 24px;border-radius:10px 10px 0 0;font-weight:600">${esc(heading)}</td></tr>
+${letterhead(heading)}
 <tr><td style="padding:24px"><h1 style="margin:0 0 16px;font-size:18px">${esc(subject)}</h1>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:4px 0;color:#64748B;width:140px;vertical-align:top">${esc(k)}</td><td style="padding:4px 0">${esc(v)}</td></tr>`).join("")}</table>
 <p style="margin:24px 0"><a href="${esc(url)}" style="background:#047857;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;display:inline-block;font-weight:600">${esc(button)}</a></p>
@@ -131,7 +142,7 @@ function renderCfoDigest(p: EmailPayload, locale: Locale, baseUrl: string) {
   const html = `<!doctype html><html lang="${locale}"><body style="margin:0;background:#F8FAFC;font-family:Inter,Segoe UI,Arial,sans-serif;color:#0F172A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 0"><tr><td align="center">
 <table role="presentation" width="720" cellpadding="0" cellspacing="0" style="max-width:720px;width:100%;background:#fff;border:1px solid #E2E8F0;border-radius:10px">
-<tr><td style="background:#064E3B;color:#fff;padding:16px 24px;border-radius:10px 10px 0 0;font-weight:600">DP Approval</td></tr>
+${letterhead("DP Approval")}
 <tr><td style="padding:24px"><h1 style="margin:0 0 8px;font-size:18px">${esc(subject)}</h1><p style="margin:0 0 16px;font-size:14px">${esc(intro)}</p>
 <table cellpadding="0" cellspacing="0" style="width:100%;font-size:13px;border-collapse:collapse"><tr>${D.cols.map((c) => `<th style="text-align:left;padding:6px 8px;background:#F1F5F9;border-bottom:1px solid #E2E8F0">${esc(c)}</th>`).join("")}</tr>${rows}</table>
 <p style="margin:24px 0"><a href="${esc(listUrl)}" style="background:#047857;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;display:inline-block;font-weight:600">${esc(D.open)}</a></p>

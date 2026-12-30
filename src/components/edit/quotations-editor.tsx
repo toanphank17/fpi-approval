@@ -31,7 +31,7 @@ const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? 
  * Saved automatically together with the rest of the form; a supplier name not yet in the list is added to it.
  */
 export function QuotationsEditor({ requestId, quotations, suppliers, selectedId, selectionReason, confirmedAt, exception, exceptionReason,
-  exceptionAllowed, canEdit, canException, threshold, minBelow, minAtOrAbove }: {
+  exceptionAllowed: _exceptionAllowed, canEdit, canException, threshold, minBelow, minAtOrAbove }: {
   requestId: string; companyId: string; items: unknown[]; quotations: Quotation[]; suppliers: Supplier[]; selectedId: string | null; selectionReason: string;
   confirmedAt: string | null; exception: boolean; exceptionReason: string; exceptionAllowed: boolean; canEdit: boolean; canException: boolean;
   threshold: string; minBelow: number; minAtOrAbove: number;
@@ -133,7 +133,7 @@ export function QuotationsEditor({ requestId, quotations, suppliers, selectedId,
             <tr><Lbl vi="Ghi chú" en="Note" />{sheet.rows.map((r, i) => (
               <EditCell key={r.key}><input className={cellInput} aria-label={`Ghi chú ${i + 1}`} disabled={dis} maxLength={1000} placeholder={dis ? "" : "VD: Công nợ 30 ngày"}
                 value={r.note} onChange={(e) => setRow(i, { note: e.target.value })} /></EditCell>))}</tr>
-            <tr><Val colSpan={cols + 1} className="text-xs italic">So sánh tối thiểu 2 báo giá dưới 50 triệu hoặc 3 báo giá từ 50 triệu.<br />Compare at least 2 quotes below VND 50m or 3 quotes from VND 50m.
+            <tr><Val colSpan={cols + 1} className="text-xs italic">So sánh tối thiểu 2 báo giá; chỉ có 1 nhà cung cấp thì ghi lý do.<br />Compare at least 2 quotes; with a single supplier, give the reason.
               <span className={comparable >= required || exc.on ? "ml-2 not-italic font-semibold text-emerald-700" : "ml-2 not-italic font-semibold text-amber-700"}>({t("count", { count: comparable, required })})</span>
               {canEdit && cols < MAX_COLS ? <button type="button" className="ml-3 inline-flex items-center gap-1 not-italic text-emerald-700 hover:underline" onClick={() => setSheet((c) => ({ ...c, rows: [...c.rows, blank()] }))}><Plus className="size-3.5" />{t("addColumn")}</button> : null}
             </Val></tr>
@@ -157,18 +157,12 @@ export function QuotationsEditor({ requestId, quotations, suppliers, selectedId,
       {confirmedAt && sheet.selected !== null ? <p className="text-xs text-green-700">✓ {t("confirmedBy", { time: new Date(confirmedAt).toLocaleString() })}</p>
         : canEdit ? <p className="text-xs text-amber-700">{t("selectHint")}</p> : null}
       <p className="text-xs text-muted-foreground">{t("attachmentHint")}</p>
-        {canException ? (
-          <div className="rounded-md border border-border p-3">
-            <label className="flex items-center gap-2 text-sm font-medium">
-              <input type="checkbox" checked={exc.on} disabled={!exceptionAllowed && !exc.on} onChange={(e) => setExc((c) => ({ ...c, on: e.target.checked }))} />
-              {t("exception")}
-            </label>
-            <p className="mt-1 text-xs text-muted-foreground">{exceptionAllowed ? t("exceptionHint") : t("exceptionDisabled")}</p>
-            {exc.on ? (
-              <div className="mt-2 flex flex-col gap-2">
-                <Textarea aria-label={t("exceptionReason")} placeholder={t("exceptionReason")} value={exc.reason} maxLength={2000} onChange={(e) => setExc((c) => ({ ...c, reason: e.target.value }))} />
-              </div>
-            ) : null}
+        {canException && (comparable < 2 || exception) ? (
+          <div className="rounded-md border border-amber-300 bg-amber-50/50 p-3" data-testid="single-supplier">
+            <label className="text-sm font-medium" htmlFor="single-reason">{t("exceptionReason")}</label>
+            <p className="mt-1 text-xs text-muted-foreground">{t("exceptionHint")}</p>
+            <Textarea id="single-reason" className="mt-2" placeholder={t("exceptionReason")} value={exc.reason} maxLength={2000}
+              onChange={(e) => setExc({ on: e.target.value.trim().length > 0, reason: e.target.value })} />
             {(exc.on !== exception || exc.reason !== exceptionReason) ? (
               <Button size="sm" className="mt-2" disabled={pending || (exc.on && exc.reason.trim().length < 10)} onClick={exceptionSave}>{tc("save")}</Button>
             ) : null}
