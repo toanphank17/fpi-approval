@@ -1,5 +1,5 @@
 import type { RequestBundle } from "@/server/request-bundle";
-import { one } from "@/server/queries";
+import { requesterName } from "@/lib/requester-name";
 
 export type SignOffColumn = { vi: string; en: string; state: "submitted" | "approved" | "checked" | "pending" | "post_ok" | "post_exception" | "post_pending" | "none";
   who: string | null; at: string | null; hideInPrint?: boolean };
@@ -16,12 +16,12 @@ export function signOffColumns(b: RequestBundle): SignOffColumn[] | null {
   const cols: SignOffColumn[] = stages.map((st) => {
     if (st.stage_kind === "submission") {
       return { vi: st.name_vi, en: st.name_en, state: submit ? "submitted" : "none",
-        who: submit ? (one(b.req.requester) as { full_name: string } | null)?.full_name ?? null : null, at: submit?.created_at ?? null };
+        who: submit ? requesterName(b.req as never) || null : null, at: submit?.created_at ?? null };
     }
     const task = [...b.tasks].reverse().find((t) => t.instance_id === inst.id && t.stage_id === st.id && t.is_valid);
     const approved = task?.status === "approved";
-    // FPI (FC) check signs as "Checked", not "Approved"
-    const isCheck = (st as { role?: { code?: string } | null }).role?.code === "fpi_team";
+    // FPI (FC) and the factory accountant check, so they sign as "Checked", not "Approved" (Tom, 2026-12-30)
+    const isCheck = ["fpi_team", "factory_accountant"].includes((st as { role?: { code?: string } | null }).role?.code ?? "");
     return { vi: st.name_vi, en: st.name_en, state: approved ? (isCheck ? "checked" : "approved") : task?.status === "pending" ? "pending" : "none",
       who: approved ? task?.completed_by_profile?.full_name ?? null : null, at: approved ? task?.completed_at ?? null : null,
       hideInPrint: !!(st as { hide_in_print?: boolean }).hide_in_print };
