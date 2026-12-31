@@ -27,6 +27,7 @@ import { duplicateFormAction } from "@/server/actions/requests";
 import { DeleteRequestButton } from "@/components/delete-request-button";
 import { vndToEnglishWords, vndToVietnameseWords } from "@/lib/domain/vnd-words";
 import { PaymentFormSheet, PurchaseFormSheet } from "@/components/detail/form-sheet";
+import { ZoomFit } from "@/components/zoom-fit";
 import { creatorIfDifferent, requesterName } from "@/lib/requester-name";
 
 export default async function RequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
@@ -233,7 +234,8 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                 </TabsContent>
 
                 <TabsContent value="details">
-                  {isPurchase ? <PurchaseFormSheet b={b} company={formCompany} /> : <PaymentFormSheet b={b} company={formCompany} />}
+                  {/* on a phone the form keeps its paper layout, shrunk to fit, and can be zoomed (Tom, 2026-12-31) */}
+                  <ZoomFit label={t("formTab")}>{isPurchase ? <PurchaseFormSheet b={b} company={formCompany} /> : <PaymentFormSheet b={b} company={formCompany} />}</ZoomFit>
                   {isPurchase && b.quotations.length > 3 ? (
                     <div className="mt-5">
                       <h3 className="mb-2 text-sm font-semibold">{tq("title")}</h3>

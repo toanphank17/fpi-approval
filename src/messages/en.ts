@@ -2,7 +2,7 @@ import type { Messages } from "./vi";
 
 const en: Messages = {
   app: { name: "DP Approval", shortName: "DP Approval", tagline: "Purchase & payment approvals for FPI – Đại Phát" },
-  common: {
+  common: { zoom: "Zoom", zoomIn: "Zoom in", zoomOut: "Zoom out", zoomFit: "Fit", 
     save: "Save", saving: "Saving…", reload: "Reload page", saved: "Saved", cancel: "Cancel", confirm: "Confirm", close: "Close", edit: "Edit", delete: "Delete",
     add: "Add", remove: "Remove", search: "Search", filter: "Filter", reset: "Reset", all: "All", none: "None", yes: "Yes", no: "No",
     back: "Back", next: "Next", previous: "Previous", page: "Page {page} of {total}", loading: "Loading…", actions: "Actions",

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Download, ExternalLink, FileText, Paperclip } from "lucide-react";
 import type { Doc } from "@/server/request-bundle";
 import { cn } from "@/lib/utils";
+import { ZoomFit } from "@/components/zoom-fit";
 
 /**
  * Side-by-side preview of the request's attachments (Tom, 2026-12-24): approvers see quotations, invoices etc. next
@@ -64,8 +65,10 @@ export function AttachmentViewer({ documents, linked = [] }: {
       </div>
       <div className="h-[75vh] min-h-[420px] overflow-hidden rounded-md border bg-slate-100">
         {mime.startsWith("image/") ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={cur.key} src={url} alt={cur.name} className="size-full object-contain" />
+          <ZoomFit key={cur.key} paperWidth={null} className="size-full" label={cur.name}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={url} alt={cur.name} className="w-full object-contain" />
+          </ZoomFit>
         ) : mime === "application/pdf" ? (
           <iframe key={cur.key} src={`${url}#view=FitH`} title={cur.name} className="size-full bg-white" />
         ) : (

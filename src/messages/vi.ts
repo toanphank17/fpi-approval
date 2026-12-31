@@ -1,6 +1,6 @@
 const vi = {
   app: { name: "DP Approval", shortName: "DP Approval", tagline: "Phê duyệt mua hàng & thanh toán FPI – Đại Phát" },
-  common: {
+  common: { zoom: "Thu phóng", zoomIn: "Phóng to", zoomOut: "Thu nhỏ", zoomFit: "Vừa màn hình", 
     save: "Lưu", saving: "Đang lưu…", reload: "Tải lại trang", saved: "Đã lưu", cancel: "Hủy", confirm: "Xác nhận", close: "Đóng", edit: "Sửa", delete: "Xóa",
     add: "Thêm", remove: "Bỏ", search: "Tìm kiếm", filter: "Lọc", reset: "Đặt lại", all: "Tất cả", none: "Không có", yes: "Có", no: "Không",
     back: "Quay lại", next: "Tiếp", previous: "Trước", page: "Trang {page}/{total}", loading: "Đang tải…", actions: "Thao tác",
