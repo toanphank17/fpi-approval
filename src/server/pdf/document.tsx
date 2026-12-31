@@ -272,7 +272,7 @@ function PaymentForm({ ctx }: { ctx: PdfContext }) {
         <Line cells={[{ w: 20, t: "Ngày đề nghị / Request date:", label: true }, { w: 30, t: formatDate(r.request_date ?? r.created_at, "vi") },
           { w: 20, t: "Bộ phận / Department:", label: true }, { w: 30, t: dept ? `${dept.name_vi} / ${dept.name_en}` : "" }]} />
         <Line cells={[{ w: 20, t: "Số đơn đặt hàng / PO No.:", label: true },
-          { w: 80, t: [r.po_code, p?.po_reference, related ? `ĐNMH: ${related.request_no}` : "", p?.invoice_no ? `HĐ / Invoice: ${p.invoice_no}${p?.invoice_date ? ` (${formatDate(p.invoice_date, "vi")})` : ""}` : ""].filter(Boolean).join(" · ") }]} />
+          { w: 80, t: [r.po_code, p?.po_reference, (b.purchaseLinks.length ? `ĐNMH: ${b.purchaseLinks.map((l) => l.purchase?.request_no).filter(Boolean).join(", ")}` : related ? `ĐNMH: ${related.request_no}` : ""), p?.invoice_no ? `HĐ / Invoice: ${p.invoice_no}${p?.invoice_date ? ` (${formatDate(p.invoice_date, "vi")})` : ""}` : ""].filter(Boolean).join(" · ") }]} />
         <Line cells={[{ w: 20, t: B("Lý do thanh toán /", "Payment purpose:"), label: true },
           { w: 80, t: [r.title, p?.payment_purpose, p?.payment_type === "advance" ? "Tạm ứng / Advance" : ""].filter(Boolean).join("\n") }]} />
       </View>

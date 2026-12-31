@@ -12,6 +12,9 @@ export interface DocVersion { id: string; document_id: string; version_no: numbe
   sha256: string; uploaded_at: string; is_locked: boolean; status: string; request_revision: number; stage_key: string | null; uploader: { full_name: string } | null }
 export interface Doc { id: string; category: string; title: string; current_version_no: number; is_removed: boolean; created_by: string; versions: DocVersion[] }
 
+/** a ĐNMH paid by a ĐNTT; used = what other sent ĐNTTs already ask for it (null when unknown) */
+export type PurchaseLink = { purchase_request_id: string; used: string | null; documents?: Doc[];
+  purchase: { id: string; request_no: string; title: string; total_amount: string; status: string; request_date?: string } | null };
 export type LinkSummary = { approved_amount: string; paid_total: string; pending_total: string; linked_count: number };
 
 /** `client` is for server jobs (the Drive archive) that read with the service role instead of the signed-in user. */
@@ -56,6 +59,27 @@ export async function getRequestBundle(id: string, client?: SupabaseClient) {
     const { data } = await supabase.rpc("purchase_payment_summary", { p_purchase: pay.related_purchase_request_id as string, p_exclude_payment: id });
     linkSummary = (data as LinkSummary[] | null)?.[0] ?? null;
   }
+  // Tom (2026-12-31): a ĐNTT can pay several ĐNMH. Before payment_many_purchases.sql runs there is only the one related ĐNMH.
+  let purchaseLinks: PurchaseLink[] = [];
+  if (pay) {
+    const { data: links, error: linkErr } = await supabase.from("payment_purchase_links")
+      .select("purchase_request_id, position, purchase:requests!payment_purchase_links_purchase_request_id_fkey(id, request_no, title, total_amount, status, request_date)")
+      .eq("payment_request_id", id).order("position");
+    const rel = one(pay.related as never) as PurchaseLink["purchase"] | null;
+    purchaseLinks = !linkErr && links?.length
+      ? links.map((l) => ({ purchase_request_id: l.purchase_request_id as string, purchase: one(l.purchase as never) as PurchaseLink["purchase"] | null, used: null }))
+      : rel ? [{ purchase_request_id: rel.id, purchase: rel, used: null }] : [];
+    if (purchaseLinks.length && !linkErr) {
+      const { data: rem } = await supabase.rpc("purchases_remaining", { p_purchases: purchaseLinks.map((l) => l.purchase_request_id), p_payment: id });
+      for (const l of purchaseLinks) l.used = ((rem ?? []) as { purchase_id: string; used: string }[]).find((x) => x.purchase_id === l.purchase_request_id)?.used ?? null;
+    }
+    // the ĐNMH's own attachments show on the ĐNTT, so nobody uploads them again (Tom, 2026-12-31)
+    if (purchaseLinks.length) {
+      const { data: pdocs } = await supabase.from("documents").select("id, request_id, category, title, current_version_no, is_removed, created_by, versions:document_versions(id, document_id, version_no, original_filename, mime_type, file_size, sha256, uploaded_at, is_locked, status, request_revision, stage_key, uploader:profiles!document_versions_uploaded_by_fkey(full_name))")
+        .in("request_id", purchaseLinks.map((l) => l.purchase_request_id)).eq("is_removed", false).order("created_at");
+      for (const l of purchaseLinks) l.documents = ((pdocs ?? []) as unknown as (Doc & { request_id: string })[]).filter((d) => d.request_id === l.purchase_request_id);
+    }
+  }
   const { data: tokenRow } = await supabase.from("verification_tokens").select("token, revision_no").eq("request_id", id).order("revision_no", { ascending: false }).limit(1).maybeSingle();
 
   return {
@@ -64,7 +88,8 @@ export async function getRequestBundle(id: string, client?: SupabaseClient) {
     items: (items.data ?? []) as { id: string; line_no: number; item_code: string | null; item_name: string; specification: string | null; unit: string; quantity: string; unit_price: string; subtotal: string; notes: string | null }[],
     quotations: (quotations.data ?? []) as unknown as Quotation[],
     payment: pay,
-    paymentItems: (paymentItems.data ?? []) as { id: string; line_no: number; description: string; amount: string; notes: string | null }[],
+    paymentItems: (paymentItems.data ?? []) as { id: string; line_no: number; description: string; amount: string; notes: string | null; purchase_request_id?: string | null }[],
+    purchaseLinks,
     instances: instanceList,
     activeInstance,
     stages: (stages as unknown as (Stage & { version_id: string })[]).map((s) => ({ ...s, role: one(s.role as never) as Stage["role"] })),

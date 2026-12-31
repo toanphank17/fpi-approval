@@ -146,7 +146,9 @@ const paymentData = z.object({
   invoice_no: text(100).optional(), invoice_date: optDate, payment_purpose: text(2000).optional(), payment_type: z.enum(["regular", "advance"]).optional(),
   payment_due_date: optDate, payment_method: z.enum(["bank_transfer", "cash"]).optional(), beneficiary_name: text(300).optional(),
   bank_account_no: text(50).optional(), bank_name: text(200).optional(), supplier_id: uuid.or(z.literal("")).optional(), accounting_note: text(2000).optional(),
-  items: z.array(z.object({ id: uuid.optional().or(z.literal("")), description: text(500).min(1), amount: money.refine((s) => Number(s) > 0, "positive"), notes: text(500).optional() })).max(500).optional(),
+  items: z.array(z.object({ id: uuid.optional().or(z.literal("")), description: text(500).min(1), amount: money.refine((s) => Number(s) > 0, "positive"), notes: text(500).optional(),
+    purchase_request_id: uuid.optional() })).max(500).optional(),
+  purchase_ids: z.array(uuid).max(50).optional(),
   requester_name: text(120).optional(),
 }).strict();
 
@@ -154,7 +156,13 @@ export async function savePaymentAction(requestId: string, lockVersion: number, 
   const p = paymentData.safeParse(data);
   if (!uuid.safeParse(requestId).success || !p.success) return bad(p.error?.issues[0]?.path.join("."));
   const { requester_name: reqName, ...fields } = p.data;
-  const r = await rpc<number>("save_payment_request", { p_request: requestId, p_lock_version: lockVersion, p_data: fields });
+  let r = await rpc<number>("save_payment_request", { p_request: requestId, p_lock_version: lockVersion, p_data: fields });
+  // until payment_many_purchases.sql runs, the database knows only one related ĐNMH: save the first one
+  if (!r.ok && r.error.code === "FIELD_NOT_EDITABLE" && r.error.detail === "purchase_ids" && fields.purchase_ids) {
+    const { purchase_ids: ids, ...rest } = fields;
+    r = await rpc<number>("save_payment_request", { p_request: requestId, p_lock_version: lockVersion,
+      p_data: { ...rest, related_purchase_request_id: ids[0] ?? "", ...(rest.items ? { items: rest.items.map(({ purchase_request_id: _p, ...i }) => i) } : {}) } });
+  }
   if (r.ok) {
     const n = await saveRequesterName(requestId, reqName);
     if (n && !n.ok) { revalidatePath(`/requests/${requestId}`); return n; }

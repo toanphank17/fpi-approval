@@ -9,14 +9,26 @@ import { cn } from "@/lib/utils";
  * Side-by-side preview of the request's attachments (Tom, 2026-12-24): approvers see quotations, invoices etc. next
  * to the form. Files are served through the same access-checked download route as the Documents tab.
  */
-export function AttachmentViewer({ documents }: {
+type File = { key: string; name: string; url: string; download: string; mime: string; group: string | null };
+const fromDocs = (docs: Doc[], group: string | null): File[] => docs
+  .filter((d) => !d.is_removed)
+  .map((d) => d.versions.find((v) => v.status === "active"))
+  .filter((v): v is NonNullable<typeof v> => !!v)
+  .map((v) => ({ key: v.id, name: v.original_filename, url: `/api/documents/${v.id}/download?inline=1`, download: `/api/documents/${v.id}/download`, mime: v.mime_type ?? "", group }));
+
+export function AttachmentViewer({ documents, linked = [] }: {
   documents: Doc[]; categories?: { code: string; name_vi: string; name_en: string }[];
+  /** linked ĐNMH of a ĐNTT: their form and attachments (Tom, 2026-12-31) */
+  linked?: { id: string; label: string; formName: string; documents: Doc[] }[];
 }) {
   const t = useTranslations("documents");
-  const files = documents
-    .filter((d) => !d.is_removed)
-    .map((d) => ({ doc: d, v: d.versions.find((v) => v.status === "active") }))
-    .filter((x): x is { doc: Doc; v: NonNullable<typeof x.v> } => !!x.v);
+  const files: File[] = [
+    ...fromDocs(documents, null),
+    ...linked.flatMap((l) => [
+      { key: `form-${l.id}`, name: l.formName, url: `/api/requests/${l.id}/pdf?kind=form`, download: `/api/requests/${l.id}/pdf?kind=form`, mime: "application/pdf", group: l.label },
+      ...fromDocs(l.documents, l.label),
+    ]),
+  ];
   const [sel, setSel] = useState(0);
   const cur = files[Math.min(sel, files.length - 1)];
 
@@ -27,35 +39,40 @@ export function AttachmentViewer({ documents }: {
       </div>
     );
   }
-  const url = `/api/documents/${cur.v.id}/download?inline=1`;
-  const mime = cur.v.mime_type ?? "";
+  const url = cur.url;
+  const mime = cur.mime;
+  const groups = Array.from(new Set(files.map((f) => f.group)));
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t("viewerTitle")}>
-        {files.map((f, i) => (
-          <button key={f.v.id} type="button" role="tab" aria-selected={i === sel} onClick={() => setSel(i)}
-            title={f.v.original_filename}
-            className={cn("max-w-[220px] truncate rounded-md border px-2 py-1 text-left text-xs",
-              i === sel ? "border-primary bg-primary/10 font-medium text-primary" : "bg-white hover:bg-muted")}>
-            <span className="block truncate">{f.v.original_filename}</span>
-          </button>
-        ))}
-      </div>
+      {groups.map((g) => (
+        <div key={g ?? "own"} className="flex flex-col gap-1">
+          {g ? <p className="text-xs font-semibold text-muted-foreground">{g}</p> : null}
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={g ?? t("viewerTitle")}>
+            {files.map((f, i) => f.group !== g ? null : (
+              <button key={f.key} type="button" role="tab" aria-selected={i === sel} onClick={() => setSel(i)} title={f.name}
+                className={cn("max-w-[220px] truncate rounded-md border px-2 py-1 text-left text-xs",
+                  i === sel ? "border-primary bg-primary/10 font-medium text-primary" : "bg-white hover:bg-muted")}>
+                <span className="block truncate">{f.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
       <div className="flex items-center justify-end gap-3 text-xs">
         <a className="inline-flex items-center gap-1 text-primary hover:underline" href={url} target="_blank" rel="noopener"><ExternalLink className="size-3.5" />{t("openNewTab")}</a>
-        <a className="inline-flex items-center gap-1 text-primary hover:underline" href={`/api/documents/${cur.v.id}/download`}><Download className="size-3.5" />{t("download")}</a>
+        <a className="inline-flex items-center gap-1 text-primary hover:underline" href={cur.download}><Download className="size-3.5" />{t("download")}</a>
       </div>
       <div className="h-[75vh] min-h-[420px] overflow-hidden rounded-md border bg-slate-100">
         {mime.startsWith("image/") ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={cur.v.id} src={url} alt={cur.v.original_filename} className="size-full object-contain" />
+          <img key={cur.key} src={url} alt={cur.name} className="size-full object-contain" />
         ) : mime === "application/pdf" ? (
-          <iframe key={cur.v.id} src={`${url}#view=FitH`} title={cur.v.original_filename} className="size-full bg-white" />
+          <iframe key={cur.key} src={`${url}#view=FitH`} title={cur.name} className="size-full bg-white" />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-2 p-4 text-center text-sm text-muted-foreground">
             <FileText className="size-8" />
             <p>{t("viewerNoPreview")}</p>
-            <a className="text-primary hover:underline" href={`/api/documents/${cur.v.id}/download`}>{t("download")}</a>
+            <a className="text-primary hover:underline" href={cur.download}>{t("download")}</a>
           </div>
         )}
       </div>

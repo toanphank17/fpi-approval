@@ -402,3 +402,63 @@ describe("notifications, audit and quotation rules (cases 15-16 and extras)", ()
     await expectError(A("superadmin").q("select public.log_pdf_export($1,'form')", [id]), "NOT_FOUND");
   });
 });
+
+describe("one payment request for several purchase requests (Tom, 2026-12-31)", () => {
+  it("pays part of each ĐNMH by amount and blocks going over what is left", async () => {
+    const I = await ids();
+    const p1 = await makePurchase("requester", 10000000, 2); // Route A: FM approves, done
+    const p2 = await makePurchase("requester", 20000000, 2);
+    for (const p of [p1, p2]) await decide("fm", p, "approve");
+    const base = { payment_purpose: "Đợt 1", payment_type: "regular", payment_due_date: "2027-01-10", payment_method: "bank_transfer",
+      beneficiary_name: "NCC", bank_account_no: "123", bank_name: "Bank" };
+    const newPay = async (title: string) => (await A("requester").one<{ create_request: string }>("select public.create_request('payment',$1,$2,$3,'other')", [I.dp, I.prod, title])).create_request;
+
+    // 30% of the first, 5M of the second
+    const pay = await newPay("Multi payment");
+    await A("requester").q("select public.save_payment_request($1,$2,$3)", [pay, await lv(pay), JSON.stringify({ ...base, invoice_no: "INV-M1-" + Date.now(),
+      purchase_ids: [p1, p2], items: [
+        { description: "Thanh toán theo ĐNMH 1", amount: 3000000, notes: "Đợt 1, 30%", purchase_request_id: p1 },
+        { description: "Thanh toán theo ĐNMH 2", amount: 5000000, notes: "Đã về 200/500", purchase_request_id: p2 }] })]);
+    const links = await su.query("select purchase_request_id from payment_purchase_links where payment_request_id=$1 order by position", [pay]);
+    expect(links.rows.map((r) => r.purchase_request_id)).toEqual([p1, p2]);
+    expect((await su.query("select related_purchase_request_id from payment_requests where request_id=$1", [pay])).rows[0].related_purchase_request_id).toBe(p1);
+    await attachDoc(pay, "vat_invoice", "requester@fpi-demo.test");
+    await A("requester").q("select public.submit_request($1,$2,$3)", [pay, await lv(pay), key()]);
+    expect((await status(pay)).status).not.toBe("draft");
+    const rem = await A("requester").q("select * from public.purchases_remaining($1::uuid[], null)", [[p1, p2]]);
+    expect(Object.fromEntries(rem.map((r) => [String(r.purchase_id), Number(r.used)]))).toEqual({ [p1]: 3000000, [p2]: 5000000 });
+
+    // the pending one counts: 8M of what is left of the first ĐNMH (7M) is too much
+    const pay2 = await newPay("Too much");
+    await A("requester").q("select public.save_payment_request($1,$2,$3)", [pay2, await lv(pay2), JSON.stringify({ ...base, invoice_no: "INV-M2-" + Date.now(),
+      purchase_ids: [p1], items: [{ description: "Thanh toán theo ĐNMH 1", amount: 8000000, purchase_request_id: p1 }] })]);
+    await attachDoc(pay2, "vat_invoice", "requester@fpi-demo.test");
+    const check = await A("requester").one<{ submission_check: { errors: string[] } }>("select public.submission_check($1)", [pay2]);
+    expect(check.submission_check.errors.join(";")).toMatch(/PAYMENT_EXCEEDS_REMAINING:DNMH_/);
+    await expectError(A("requester").q("select public.submit_request($1,$2,$3)", [pay2, await lv(pay2), key()]), "VALIDATION_FAILED");
+
+    // once the first payment is rejected its amount is free again
+    const t = await pendingTask(pay);
+    expect(t).toBeTruthy();
+    await decide("accountant", pay, "reject", "Sai hóa đơn");
+    expect((await status(pay)).status).toBe("rejected");
+    const after = await A("requester").one<{ submission_check: { errors: string[] } }>("select public.submission_check($1)", [pay2]);
+    expect(after.submission_check.errors.join(";")).not.toMatch(/PAYMENT_EXCEEDS_REMAINING/);
+  });
+
+  it("rejects purchase requests with different suppliers on one payment", async () => {
+    const I = await ids();
+    const p1 = await makePurchase("requester", 1000000, 2);
+    await decide("fm", p1, "approve");
+    // a second ĐNMH whose chosen supplier is the second one
+    const p2 = await makePurchase("requester", 2000000, 2);
+    const q2 = (await su.query("select id from supplier_quotations where request_id=$1 and supplier_id=$2", [p2, I.s2])).rows[0].id;
+    await su.query("update purchase_requests set selected_quotation_id=$2 where request_id=$1", [p2, q2]);
+    await decide("fm", p2, "approve");
+    const { create_request: pay } = await A("requester").one<{ create_request: string }>("select public.create_request('payment',$1,$2,'Mixed','other')", [I.dp, I.prod]);
+    await A("requester").q("select public.save_payment_request($1,$2,$3)", [pay, await lv(pay), JSON.stringify({ payment_purpose: "x", purchase_ids: [p1, p2],
+      items: [{ description: "a", amount: 100, purchase_request_id: p1 }, { description: "b", amount: 100, purchase_request_id: p2 }] })]);
+    const check = await A("requester").one<{ submission_check: { errors: string[] } }>("select public.submission_check($1)", [pay]);
+    expect(check.submission_check.errors).toContain("PURCHASES_SUPPLIER_MIXED");
+  });
+});

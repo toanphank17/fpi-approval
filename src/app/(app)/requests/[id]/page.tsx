@@ -167,7 +167,34 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                   {!isPurchase ? (
                     <div className="mt-5">
                       <h3 className="mb-2 text-sm font-semibold">{tf("linkSummary")}</h3>
-                      {b.linkSummary ? (
+                      {b.purchaseLinks.length && b.purchaseLinks.every((l) => l.used !== null) ? (
+                        // Tom (2026-12-31): one ĐNTT can pay several ĐNMH, or part of one
+                        <div className="overflow-x-auto rounded-md bg-subtle p-3">
+                          <table className="w-full text-sm" data-testid="linked-purchases">
+                            <thead><tr className="text-left text-xs text-muted-foreground">
+                              <th className="py-1 pr-3 font-medium">{tf("relatedPurchase")}</th><th className="py-1 pr-3 text-right font-medium">{tf("approvedAmount")}</th>
+                              <th className="py-1 pr-3 text-right font-medium">{tf("requestedByOthers")}</th><th className="py-1 pr-3 text-right font-medium">{tf("thisPayment")}</th>
+                              <th className="py-1 text-right font-medium">{tf("remaining")}</th></tr></thead>
+                            <tbody>
+                              {b.purchaseLinks.map((l) => {
+                                const mine = b.paymentItems.filter((i) => i.purchase_request_id === l.purchase_request_id).reduce((n, i) => n + BigInt(Math.round(Number(i.amount))), BigInt(0));
+                                const total = BigInt(Math.round(Number(l.purchase?.total_amount ?? 0)));
+                                const used = BigInt(Math.round(Number(l.used ?? 0)));
+                                return (
+                                  <tr key={l.purchase_request_id} className="border-t border-slate-200">
+                                    <td className="py-1 pr-3"><Link className="text-primary hover:underline" href={`/requests/${l.purchase_request_id}`}>{l.purchase?.request_no ?? "→"}</Link>
+                                      <span className="block text-xs text-muted-foreground">{l.purchase?.title}</span></td>
+                                    <td className="py-1 pr-3 text-right"><Money value={total.toString()} /></td>
+                                    <td className="py-1 pr-3 text-right"><Money value={used.toString()} /></td>
+                                    <td className="py-1 pr-3 text-right font-medium"><Money value={mine.toString()} /></td>
+                                    <td className={`py-1 text-right ${total - used - mine < BigInt(0) ? "font-semibold text-red-600" : ""}`}><Money value={(total - used - mine).toString()} /></td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : b.linkSummary ? (
                         <dl className="grid grid-cols-2 gap-3 rounded-md bg-subtle p-3 sm:grid-cols-5">
                           <KeyValue label={tf("relatedPurchase")}><Link className="text-primary hover:underline" href={`/requests/${b.payment?.related_purchase_request_id}`}>{(one(b.payment?.related as never) as { request_no: string } | null)?.request_no ?? "→"}</Link></KeyValue>
                           <KeyValue label={tf("approvedAmount")}><Money value={b.linkSummary.approved_amount} /></KeyValue>
@@ -234,7 +261,8 @@ export default async function RequestDetailPage({ params, searchParams }: { para
         {/* attachments next to the form, so approvers can read them while deciding (Tom, 2026-12-24) */}
         <Card className="order-3 min-w-0 self-start lg:col-start-1 lg:row-start-2 2xl:sticky 2xl:top-4 2xl:col-start-2 2xl:row-start-1">
           <CardHeader><CardTitle>{tdoc("viewerTitle")}</CardTitle></CardHeader>
-          <CardContent><AttachmentViewer documents={b.documents} categories={ref.categories} /></CardContent>
+          <CardContent><AttachmentViewer documents={b.documents} categories={ref.categories}
+            linked={b.purchaseLinks.map((l) => ({ id: l.purchase_request_id, label: tdoc("linkedGroup", { no: l.purchase?.request_no ?? "" }), formName: tdoc("linkedForm"), documents: l.documents ?? [] }))} /></CardContent>
         </Card>
 
         <aside className="order-1 flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 2xl:col-start-3 2xl:row-span-1">

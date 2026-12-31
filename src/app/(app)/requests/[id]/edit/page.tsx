@@ -53,10 +53,14 @@ export default async function EditRequestPage({ params, searchParams }: { params
     supabase.from("purchase_requests").select("request_id, purpose, selected_quotation_id").in("request_id", purchaseIds),
     supabase.from("supplier_quotations").select("id, request_id, supplier_id").in("request_id", purchaseIds),
   ]) : [{ data: [] }, { data: [] }];
+  // what other sent ĐNTTs already ask for each ĐNMH (0 until payment_many_purchases.sql runs)
+  const { data: usedRows } = !isPurchase && purchaseIds.length
+    ? await supabase.rpc("purchases_remaining", { p_purchases: purchaseIds, p_payment: id }) : { data: [] };
   const purchaseOptions = (purchases ?? []).map((p) => {
     const pr = (prRows ?? []).find((x) => x.request_id === p.id);
     const q = (quoteRows ?? []).find((x) => x.id === pr?.selected_quotation_id);
-    return { ...p, purpose: (pr?.purpose as string | null) ?? "", supplier_id: (q?.supplier_id as string | null) ?? "" };
+    const used = ((usedRows ?? []) as { purchase_id: string; used: string }[]).find((x) => x.purchase_id === p.id)?.used ?? "0";
+    return { ...p, purpose: (pr?.purpose as string | null) ?? "", supplier_id: (q?.supplier_id as string | null) ?? "", used: String(used) };
   });
   const setting = (k: string, d: number) => Number((settings ?? []).find((s) => s.key === k)?.value ?? d);
   const memberDepts = new Set(session.memberships.filter((m) => m.companyId === companyId).map((m) => m.departmentId));
@@ -127,7 +131,10 @@ export default async function EditRequestPage({ params, searchParams }: { params
                 payment_type: (pay?.payment_type as "regular") ?? "regular", payment_due_date: pay?.payment_due_date ?? "",
                 payment_method: (pay?.payment_method as "bank_transfer") ?? "bank_transfer", beneficiary_name: pay?.beneficiary_name ?? "",
                 bank_account_no: pay?.bank_account_no ?? "", bank_name: pay?.bank_name ?? "", supplier_id: pay?.supplier_id ?? "",
-                items: b.paymentItems.map((i) => ({ id: i.id, key: i.id, description: i.description, amount: String(Number(i.amount)), notes: i.notes ?? "" })),
+                purchase_ids: b.purchaseLinks.map((l) => l.purchase_request_id),
+                items: b.paymentItems.map((i) => ({ id: i.id, key: i.id, description: i.description, amount: String(Number(i.amount)), notes: i.notes ?? "",
+                  ...(i.purchase_request_id ?? (b.purchaseLinks.length === 1 ? b.purchaseLinks[0].purchase_request_id : null)
+                    ? { purchase_request_id: (i.purchase_request_id ?? b.purchaseLinks[0].purchase_request_id) as string } : {}) })),
               }} />
           )}
           <Card>

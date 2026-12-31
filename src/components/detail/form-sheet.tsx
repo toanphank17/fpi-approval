@@ -134,7 +134,7 @@ export function PaymentFormSheet({ b, company }: { b: RequestBundle; company: Co
       <table className="w-full table-fixed border-collapse"><colgroup><col className="w-[22%]" /><col className="w-[28%]" /><col className="w-[20%]" /><col className="w-[30%]" /></colgroup><tbody>
         <tr><Lbl vi="Người đề nghị /" en="Requested by:" /><Val>{requester}</Val><Lbl vi="Số ĐNTT:" en="Request No.:" /><Val className="font-bold">{r.request_no}</Val></tr>
         <tr><Lbl vi="Ngày đề nghị /" en="Request date:" /><Val>{formatDate(r.request_date ?? r.created_at, "vi")}</Val><Lbl vi="Bộ phận /" en="Department:" /><Val>{dept ? `${dept.name_vi} / ${dept.name_en}` : ""}</Val></tr>
-        <tr><Lbl vi="Số đơn đặt hàng /" en="PO No.:" /><Val colSpan={3}>{[p?.po_reference, related ? `ĐNMH: ${related.request_no}` : "", p?.invoice_no ? `HĐ / Invoice: ${p.invoice_no}${p?.invoice_date ? ` (${formatDate(p.invoice_date, "vi")})` : ""}` : ""].filter(Boolean).join(" · ")}</Val></tr>
+        <tr><Lbl vi="Số đơn đặt hàng /" en="PO No.:" /><Val colSpan={3}>{[p?.po_reference, (b.purchaseLinks.length ? `ĐNMH: ${b.purchaseLinks.map((l) => l.purchase?.request_no).filter(Boolean).join(", ")}` : related ? `ĐNMH: ${related.request_no}` : ""), p?.invoice_no ? `HĐ / Invoice: ${p.invoice_no}${p?.invoice_date ? ` (${formatDate(p.invoice_date, "vi")})` : ""}` : ""].filter(Boolean).join(" · ")}</Val></tr>
         <tr><Lbl vi="Lý do thanh toán /" en="Payment purpose:" /><Val colSpan={3} className="whitespace-pre-line">{[r.title, p?.payment_purpose, p?.payment_type === "advance" ? "Tạm ứng / Advance" : ""].filter(Boolean).join("\n")}</Val></tr>
       </tbody></table>
 
