@@ -227,7 +227,6 @@ begin
       {"item_code":"ST-002","item_name":"Thép hộp 40x40","specification":"dày 1.4mm","unit":"cây","quantity":50,"unit_price":180000}]',
     '[{"supplier":"SUP-STEEL-A","vat":10,"prices":[1450000,175000]},{"supplier":"SUP-STEEL-B","vat":10,"prices":[1520000,182000]}]', 0, true);
   perform pg_temp.decide(pr1, 'fm@fpi-demo.test', 'approve', 'Đồng ý');
-  perform pg_temp.decide(pr1, 'fpiteam@fpi-demo.test', 'approve', 'Checked');
   perform pg_temp.decide(pr1, 'cfo@fpi-demo.test', 'approve', 'Approved');
   perform pg_temp.decide(pr1, 'dpdirector@fpi-demo.test', 'approve', 'Đồng ý');
   perform pg_temp.act_as('deputy@fpi-demo.test');
@@ -272,7 +271,6 @@ begin
     '[{"item_code":"SW-01","item_name":"Công may áo đồng phục","specification":"theo mẫu DEMO-01","unit":"chiếc","quantity":5000,"unit_price":28000}]',
     '[{"supplier":"SUP-SEW-A","vat":8,"prices":[27500]},{"supplier":"SUP-CARTON-C","vat":8,"prices":[29000]},{"supplier":"SUP-OFF-C","vat":8,"prices":[30500]}]', 0, true);
   perform pg_temp.decide(pr8, 'fm@fpi-demo.test', 'approve', 'OK');
-  perform pg_temp.decide(pr8, 'fpiteam@fpi-demo.test', 'approve', 'OK');
   perform pg_temp.decide(pr8, 'cfo@fpi-demo.test', 'approve', 'Approved');
   perform pg_temp.decide(pr8, 'dpdirector@fpi-demo.test', 'approve', 'Đồng ý');
 
