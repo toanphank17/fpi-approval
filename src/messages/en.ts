@@ -20,7 +20,7 @@ const en: Messages = {
     hiddenInPrint: "Hidden in print", ccTrang: "Notice copied to FPI CC",
     legendReview: "Review", legendApproval: "Approval", legendCheck: "FPI (FC) check", legendExecute: "Execution (payment / purchase order)",
     legendNotify: "Notified only, no approval", legendPaper: "FC checks the paper copy, outside the system",
-    notifyOnly: "Notice only", paperOnly: "Outside the system", postReviewNote: "Document post-review: the FC, CFO, Ms Thùy or the CEO checks the documents at any time (Post-review page), outside the signing flow.", weeklyCfo: "Summary email to the CFO every Friday morning.",
+    notifyOnly: "Notice only", paperOnly: "Outside the system", postReviewNote: "Document post-review: the FC, CFO, Director Lai Mai Thuy or the CEO checks the documents at any time (Post-review page), outside the signing flow.", weeklyCfo: "Summary email to the CFO every Friday morning.",
     finalNotice: "Approval steps are announced in the in-app notifications only. Once a request is fully approved, the requester gets an email; earlier approvers and the CEO (Mr Lu) get an in-app notice.",
   },
   nav: {
@@ -178,7 +178,7 @@ const en: Messages = {
   catalog: {
     quotationsDesc: "All supplier quotations in purchase requests you can view.", request: "Request", selected: "Selected", comparable: "Comparable",
     poDesc: "Approved purchase requests and issued PO numbers, with amounts already requested for payment.", poMissing: "PO not issued", linkedPayments: "Requested for payment",
-    recordsDesc: "Payment executions under maker–checker control.", postReviewDesc: "Document check of route A purchase requests (FC, CFO, Ms Thùy, CEO), at any time, outside the signing flow.",
+    recordsDesc: "Payment executions under maker–checker control.", postReviewDesc: "Document check of route A purchase requests (FC, CFO, Director Lai Mai Thuy, CEO), at any time, outside the signing flow.",
     documentsDesc: "Find documents in requests you can view.", approvedDesc: "Locked versions of approved requests.",
     suppliersDesc: "Supplier directory per company.", searchFile: "File name…", searchSupplier: "Name, code or tax code…", edit: "Edit supplier",
     activeOnly: "Active",

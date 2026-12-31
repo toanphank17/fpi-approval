@@ -62,10 +62,10 @@ export default async function ProcessPage() {
     if (code === "PR_A" && !st.some((s) => one(s.role)?.code === "fpi_team")) {
       steps.push({ vi: "Thông báo FPI", en: "Notice to FPI", kind: "notify" });
     } else if (code === "PAY_S" && !st.some((s) => one(s.role)?.code === "cfo")) {
-      steps.push({ vi: "Thông báo CFO, Ms Thùy, Mr Lu", en: "Notice to the CFO and the CEO", kind: "notify" });
+      steps.push({ vi: "Thông báo CFO, GĐ Lại Mai Thùy, Mr Lu", en: "Notice to the CFO and the CEO", kind: "notify" });
     } else if (st.some((s) => one(s.role)?.code === "cfo")) {
       const thuyApproves = st.some((s) => ["ceo_approver", "dp_director"].includes(one(s.role)?.code ?? ""));
-      steps.push({ vi: thuyApproves ? "Thông báo CEO (Mr Lu)" : "Thông báo CEO (Mr Lu, Ms Thùy)", en: "Notice to the CEO", kind: "notify" });
+      steps.push({ vi: thuyApproves ? "Thông báo CEO (Mr Lu)" : "Thông báo CEO (Mr Lu, GĐ Lại Mai Thùy)", en: "Notice to the CEO", kind: "notify" });
     }
     steps.push({ vi: "FC check", en: "FC check (on paper)", kind: "paper" });
     return steps;

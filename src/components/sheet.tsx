@@ -73,7 +73,7 @@ export function routeColumns(type: "purchase" | "payment", route: string | null)
     return base;
   }
   // Tom (2026-12-31): no "FPI duyệt" step on ĐNMH S and B any more
-  if (route === "S" || route === "B") return [...base, cfo, { vi: "Ms Thùy phê duyệt", en: "Ms Thùy approval" }, fc];
+  if (route === "S" || route === "B") return [...base, cfo, { vi: "Giám đốc Lại Mai Thùy phê duyệt", en: "Director Lai Mai Thuy approval" }, fc];
   if (route === "A") return [...base, fc];
   return base;
 }

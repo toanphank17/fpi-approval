@@ -18,7 +18,7 @@ const vi = {
     hiddenInPrint: "Ẩn khi in", ccTrang: "Thông báo CC FPI",
     legendReview: "Kiểm tra", legendApproval: "Phê duyệt", legendCheck: "FPI (FC) kiểm tra", legendExecute: "Thực hiện (thanh toán / đặt hàng)",
     legendNotify: "Chỉ nhận thông báo, không cần duyệt", legendPaper: "FC kiểm tra trên bản cứng, không bấm trên hệ thống",
-    notifyOnly: "Chỉ thông báo", paperOnly: "Ngoài hệ thống", postReviewNote: "Hậu kiểm chứng từ: FC, CFO, Ms Thùy hoặc CEO soát giấy tờ bất kỳ lúc nào (mục Hậu kiểm), không ảnh hưởng luồng ký.", weeklyCfo: "Email tổng hợp gửi CFO mỗi sáng thứ Sáu.",
+    notifyOnly: "Chỉ thông báo", paperOnly: "Ngoài hệ thống", postReviewNote: "Hậu kiểm chứng từ: FC, CFO, GĐ Lại Mai Thùy hoặc CEO soát giấy tờ bất kỳ lúc nào (mục Hậu kiểm), không ảnh hưởng luồng ký.", weeklyCfo: "Email tổng hợp gửi CFO mỗi sáng thứ Sáu.",
     finalNotice: "Các bước duyệt chỉ thông báo trong mục Thông báo của hệ thống. Khi phiếu đã duyệt xong, người đề nghị nhận email; những người đã duyệt và CEO (Mr Lu) nhận thông báo trong hệ thống.",
   },
   nav: {
@@ -176,7 +176,7 @@ const vi = {
   catalog: {
     quotationsDesc: "Tất cả báo giá NCC trong các ĐNMH bạn được xem.", request: "Yêu cầu", selected: "Được chọn", comparable: "Tương đương",
     poDesc: "ĐNMH đã duyệt và số PO đã phát hành, kèm số tiền đã đề nghị thanh toán.", poMissing: "Chưa phát hành PO", linkedPayments: "Đã đề nghị thanh toán",
-    recordsDesc: "Ghi nhận chi tiền theo cơ chế maker–checker.", postReviewDesc: "Soát giấy tờ của ĐNMH tuyến A (FC, CFO, Ms Thùy, CEO), làm bất kỳ lúc nào, không ảnh hưởng luồng ký.",
+    recordsDesc: "Ghi nhận chi tiền theo cơ chế maker–checker.", postReviewDesc: "Soát giấy tờ của ĐNMH tuyến A (FC, CFO, GĐ Lại Mai Thùy, CEO), làm bất kỳ lúc nào, không ảnh hưởng luồng ký.",
     documentsDesc: "Tìm tài liệu trong các yêu cầu bạn được xem.", approvedDesc: "Phiên bản đã khóa của các yêu cầu đã được phê duyệt.",
     suppliersDesc: "Danh mục nhà cung cấp theo công ty.", searchFile: "Tên file…", searchSupplier: "Tên, mã hoặc MST…", edit: "Sửa nhà cung cấp",
     activeOnly: "Đang hoạt động",
